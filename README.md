@@ -5,7 +5,9 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 **▶ Jouer : https://oldl.github.io/ketje-rider/**
 
-![Aperçu](docs/apercu.png)
+![L'hélicoptère devant l'Atomium](docs/helico-atomium.png)
+
+![En voiture dans les rues de Bruxelles](docs/apercu.png)
 
 ## Commandes
 
