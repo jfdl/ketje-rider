@@ -1,7 +1,7 @@
 # Ketje Rider
 
-Conduis une petite voiture ou pilote un hélicoptère dans les **19 communes de Bruxelles**, en 3D, directement dans le navigateur.
-Rues et bâtiments réels, Atomium, Grand-Place, Cinquantenaire, Basilique de Koekelberg, Palais de Justice…
+Pilote un hélico dans les **19 communes de Bruxelles**, en 3D, directement dans le navigateur.
+Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, Grand-Place, Cinquantenaire, Basilique de Koekelberg, Palais de Justice… a skinner
 
 **▶ Jouer : https://oldl.github.io/ketje-rider/**
 
@@ -72,7 +72,7 @@ Coordonnées : mètres, origine sur la Grand-Place (50.8467 N, 4.3525 E), `x` ve
 
 ## Régénérer les données
 
-Les données viennent d'[Overture Maps](https://overturemaps.org) (release `2026-11-18.0`), lues directement sur leur bucket S3 public.
+Les données viennent d'OpenStreetMap https://www.openstreetmap.org/#map=8/50.510/4.475  (release `2026-11-18.0`), lues directement sur leur bucket S3 public.
 
 ```bash
 pip install pyarrow shapely
@@ -92,7 +92,7 @@ Pour une autre release d'Overture, changez `R=` dans `tools/fetch19.py`. Pour un
 
 ## Contribuer
 
-Les pull requests sont bienvenues : nouveaux skins, nouveaux monuments, corrections de hauteurs de bâtiments, meilleure physique…
+Les pull requests sont bienvenues : nouveaux skins, nouveaux monuments, corrections de hauteurs de bâtiments, meilleure physique, nouvelle interaction, whatever..
 Gardez les skins dans leur dossier, et n'ajoutez pas de logos ou de marques déposées sans l'accord de leur propriétaire.
 
 ## Licences
