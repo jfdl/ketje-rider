@@ -1,0 +1,102 @@
+# Ketje Rider
+
+Conduis une petite voiture ou pilote un hélicoptère dans les **19 communes de Bruxelles**, en 3D, directement dans le navigateur.
+Rues et bâtiments réels, Atomium, Grand-Place, Cinquantenaire, Basilique de Koekelberg, Palais de Justice…
+
+**▶ Jouer : https://oldl.github.io/ketje-rider/**
+
+![Aperçu](docs/apercu.png)
+
+## Commandes
+
+| Touche | Action |
+|---|---|
+| ↑ ↓ ← → ou Z Q S D (W A S D) | conduire |
+| Espace | frein (en hélico : monter) |
+| Maj ou X | descendre (hélico) |
+| H | voiture ⇄ hélicoptère |
+| C | changer de caméra |
+| R | retour au départ |
+
+La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
+
+## Créer un skin
+
+Tout l'habillage du jeu (couleurs du ciel, des façades, des routes, de la voiture, textures des fenêtres, modèles 3D des monuments)
+est rangé dans le dossier [`skins/`](skins/). Un skin, c'est un dossier avec un fichier `skin.json` qui ne contient **que ce que vous changez**.
+
+```
+skins/
+  index.json          liste des skins proposés dans le menu
+  classique/          le skin d'origine, complet : sert de base à tous les autres
+    skin.json
+    monuments.js      modèles 3D des monuments
+  nuit/               exemple : Bruxelles de nuit, uniquement des couleurs
+    skin.json
+```
+
+Pour essayer un skin : `?skin=nuit` à la fin de l'adresse, ou le menu « Skin » en bas à droite.
+
+👉 Le guide complet est dans **[SKINS.md](SKINS.md)**.
+
+![Skin nuit](docs/skin-nuit.png)
+
+## Lancer le jeu chez soi
+
+Le jeu est un site statique, sans compilation. Il faut juste un petit serveur web (les navigateurs bloquent `fetch` en `file://`) :
+
+```bash
+git clone https://github.com/oldl/ketje-rider
+cd ketje-rider
+python3 -m http.server 8000
+# puis ouvrir http://localhost:8000
+```
+
+three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
+
+## Organisation du code
+
+| Chemin | Rôle |
+|---|---|
+| `index.html` | page, interface (HUD, recherche, mini-carte), styles |
+| `src/main.js` | moteur : chargement des tuiles, routes, bâtiments, physique voiture/hélico, caméra, recherche d'adresse |
+| `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
+| `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |
+| `data/t/{i}_{j}.json` | bâtiments par tuile de 1 km (chargées autour du joueur) |
+| `data/g/{i}_{j}.json` | parcs, forêts, terrains, eau et arbres par tuile |
+| `data/addresses.json` | adresses pour la recherche (chargé au premier clic dans la barre) |
+| `data/monuments.json` | position et type des monuments, bâtiments masqués (`hide`) et zones de couleurs spéciales (`tint`) |
+| `tools/` | scripts Python qui régénèrent `data/` à partir d'Overture Maps |
+
+Coordonnées : mètres, origine sur la Grand-Place (50.8467 N, 4.3525 E), `x` vers l'est, `z` vers le sud.
+
+## Régénérer les données
+
+Les données viennent d'[Overture Maps](https://overturemaps.org) (release `2026-11-18.0`), lues directement sur leur bucket S3 public.
+
+```bash
+pip install pyarrow shapely
+python3 tools/fetch19.py div        # limites région + communes
+python3 tools/fetch19.py roads
+python3 tools/fetch19.py bld
+python3 tools/fetch19.py addr
+python3 tools/fetch19.py landuse
+python3 tools/fetch19.py land
+python3 tools/fetch19.py water      # tout arrive dans sources/ (ignoré par git)
+python3 tools/prep19.py             # -> data/world.json, data/t/, data/addresses.json
+python3 tools/prep_green.py         # -> data/g/ (+ met à jour data/world.json)
+```
+
+Pour une autre release d'Overture, changez `R=` dans `tools/fetch19.py`. Pour une autre ville, changez la bbox dans
+`fetch19.py`, le code région (`BE-BRU`) et l'origine `LAT0, LON0` dans `prep19.py` / `prep_green.py`, et videz `data/monuments.json`.
+
+## Contribuer
+
+Les pull requests sont bienvenues : nouveaux skins, nouveaux monuments, corrections de hauteurs de bâtiments, meilleure physique…
+Gardez les skins dans leur dossier, et n'ajoutez pas de logos ou de marques déposées sans l'accord de leur propriétaire.
+
+## Licences
+
+- **Code** (`index.html`, `src/`, `skins/`, `tools/`) : [MIT](LICENSE).
+- **Données** (`data/`) : rues, bâtiments, espaces verts © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) et Overture Maps Foundation, sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; adresses © Région de Bruxelles-Capitale, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Détails dans [data/LICENSE.md](data/LICENSE.md).
+- [three.js](https://threejs.org) : MIT.

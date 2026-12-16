@@ -1,0 +1,82 @@
+{
+  "nom": "Classique",
+  "auteur": "Ketje Rider",
+  "description": "Le look d'origine : maquette urbaine, façades claires, ciel bleu.",
+
+  "ciel": "#bcd4e6",
+  "brouillard": [200, 1150],
+  "sol": "#a39c8c",
+  "lumiere": {
+    "ciel": "#dbe8f5", "sol": "#8a8070", "intensite": 1.25,
+    "soleil": "#fff3e0", "soleilIntensite": 2.4,
+    "exposition": 1.05
+  },
+
+  "routes": {
+    "trottoir": "#d8d2c6",
+    "pieton": "#8c8174",
+    "chaussee": "#4d4e53",
+    "marquage": "#f2f0e8"
+  },
+
+  "batiments": {
+    "murs": ["#e9dfca", "#efebe2", "#d9c7a3", "#b9b2a6", "#a85b3e", "#c98b62", "#8a5642", "#d6d0c4", "#e5d5b0", "#9da3a8"],
+    "toits": ["#555a62", "#4a4e55", "#6a6560"],
+    "toitsTuiles": "#8f5844"
+  },
+
+  "fenetres": {
+    "image": null,
+    "mur": "#ffffff",
+    "socle": "#e6e1d8",
+    "cadre": "#d8d2c6",
+    "vitre": "#46505c",
+    "reflet": "#6b7785"
+  },
+
+  "palettes": {
+    "gp": ["#4a3f33", "#6b5638", "#c7a457", "#3c3a37", "#8a6d3f", "#5b4a36"],
+    "royal": ["#ece6d6", "#e6dfcc"]
+  },
+
+  "nature": {
+    "pelouse": "#7da55a",
+    "foret": "#4f7a3c",
+    "terrain": "#8cc061",
+    "eau": "#3f7ea6",
+    "eauReflet": "#cfe6ff",
+    "tronc": "#5a4636",
+    "feuillage": { "teinte": [0.24, 0.08], "saturation": [0.42, 0.15], "luminosite": [0.24, 0.10] }
+  },
+
+  "voiture": {
+    "carrosserie": "#d91f1a",
+    "sombre": "#1b1e24",
+    "vitres": "#28323e",
+    "phares": "#fff8d8",
+    "feuxArriere": "#ff2a1a"
+  },
+
+  "helicoptere": {
+    "carrosserie": "#1d4f9a",
+    "sombre": "#22262c",
+    "vitres": "#9fc3e0",
+    "derive": "#f3f3f3"
+  },
+
+  "interface": {
+    "accent": "#e2231a",
+    "encre": "#14181f",
+    "fondChargement": "#f3efe6"
+  },
+
+  "minicarte": {
+    "fond": "#d9d3c5",
+    "bordure": "#9b927f",
+    "route": "#ffffff",
+    "pieton": "#efe6d4"
+  },
+
+  "monuments": "monuments.js",
+  "monumentsEnPlus": []
+}

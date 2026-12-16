@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ketje Rider</title>
+<style>
+:root{--ink:#14181f;--accent:#e2231a;--load:#f3efe6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#bcd4e6;font:15px/1.4 "Helvetica Neue",Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{display:block;width:100%;height:100%}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--load);z-index:10;text-align:center}
+#load h1{font-size:44px;line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+#load h1 span{color:var(--accent)}
+#load p{margin:0;color:#555}
+#bar{width:260px;height:6px;background:#ddd5c5;border-radius:3px;margin:18px auto 0;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#hud{position:fixed;left:16px;bottom:16px;pointer-events:none}
+#street{background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px;font-weight:700;font-size:17px;box-shadow:0 2px 10px #0003;display:inline-block;min-width:120px;border-left:6px solid var(--accent)}
+#street small{display:block;font-weight:400;font-size:12px;color:#666}
+#busy{position:fixed;right:16px;top:208px;background:#fff;padding:4px 10px;border-radius:4px;font-size:12px;box-shadow:0 2px 8px #0002;display:none}@media(max-width:600px){#busy{top:148px}}
+#speed{font-size:46px;font-weight:800;color:#fff;text-shadow:0 2px 8px #0007;line-height:1;margin-bottom:8px}
+#speed small{font-size:15px;font-weight:600}
+#mini{position:fixed;right:16px;top:16px;width:180px;height:180px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 12px #0004;background:#d9d3c5}
+#help{position:fixed;left:16px;top:16px;max-width:calc(50vw - 210px);background:#ffffffe0;padding:8px 12px;border-radius:6px;font-size:13px;box-shadow:0 2px 10px #0002}
+#help b{display:inline-block;min-width:22px;padding:0 5px;border:1px solid #bbb;border-radius:4px;text-align:center;background:#fff;margin-right:2px}
+#find{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(380px,calc(100vw - 230px));z-index:5}
+#find input{width:100%;font:16px inherit;font-family:inherit;padding:10px 14px;border:0;border-radius:6px;box-shadow:0 2px 10px #0003;outline:none}
+#find input:focus{box-shadow:0 0 0 3px var(--accent)}
+#sug{margin-top:4px;background:#fff;border-radius:6px;box-shadow:0 4px 14px #0003;overflow:hidden}
+#sug button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 14px;font:15px inherit;font-family:inherit;cursor:pointer;color:var(--ink)}
+#sug button small{color:#777;margin-left:6px}
+#sug button:hover,#sug button.sel{background:#f6e3e1}
+#sug:empty{display:none}
+#hbtn{position:fixed;right:16px;top:248px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
+body.flying #hbtn{background:var(--accent);color:#fff}
+#help .fly{display:none}body.flying #help .fly{display:inline}
+#tv{right:16px;bottom:112px!important}body:not(.flying) #tv{display:none!important}
+@media(max-width:600px){#hbtn{top:184px}}
+#credit{position:fixed;right:16px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000a}#credit a{color:#fff}#credit select{font:inherit;font-size:11px;border:0;border-radius:4px;padding:1px 4px}
+.tc{position:fixed;bottom:24px;display:none;gap:12px}
+.tc button{width:72px;height:72px;border-radius:50%;border:0;background:#ffffffcc;font-size:28px;color:var(--ink);box-shadow:0 2px 10px #0003;touch-action:none}
+.tc button.on{background:var(--accent);color:#fff}
+#tl{left:16px}#tr{right:16px}
+body.touch .tc{display:flex}body.touch #help{display:none}body.touch #hud{bottom:116px}
+@media(max-width:900px){#help{display:none}#find{left:16px;transform:none;width:calc(100vw - 172px)}}
+@media(max-width:600px){#mini{width:120px;height:120px}#speed{font-size:34px}}
+</style>
+</head>
+<body>
+<div id="load"><div><h1>Ketje <span>Rider</span></h1><p id="lt">Chargement de la ville…</p><div id="bar"><i></i></div></div></div>
+<canvas id="gl"></canvas>
+<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>R</b> départ<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span></div>
+<div id="hud"><div id="speed">0 <small>km/h</small></div><div id="street">…<small>Bruxelles</small></div></div>
+<form id="find" autocomplete="off"><input id="q" type="search" placeholder="Adresse ou monument… ex. Atomium, Rue Royale 12" aria-label="Adresse"><div id="sug"></div></form>
+<canvas id="mini" width="360" height="360"></canvas>
+<div id="busy">Chargement du quartier…</div>
+<div class="tc" id="tl"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+<div class="tc" id="tr"><button data-k="down">▼</button><button data-k="up">▲</button></div>
+<div class="tc" id="tv"><button data-k="sink">⇩</button><button data-k="rise">⇧</button></div>
+<button id="hbtn" type="button">🚁 Hélicoptère</button>
+<div id="credit"><label>Skin <select id="skin" aria-label="Skin"></select></label> · <a href="https://github.com/oldl/ketje-rider">Code source</a> · Données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps, adresses Région de Bruxelles-Capitale (CC-BY 4.0)</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+# Guide des skins
+
+Un skin change l'apparence de Ketje Rider sans toucher au moteur. Il vit dans `skins/<nom>/`.
+
+## 1. Créer son skin en 3 minutes
+
+1. Copiez `skins/nuit/` en `skins/monskin/` (le nom du dossier : lettres, chiffres, `-` ou `_`).
+2. Ouvrez `skins/monskin/skin.json` et changez les couleurs.
+3. Ajoutez `"monskin"` à la liste de `skins/index.json` pour qu'il apparaisse dans le menu.
+4. Lancez le jeu en local (`python3 -m http.server`) et ouvrez `http://localhost:8000/?skin=monskin`.
+
+Le skin choisi est **fusionné par-dessus `classique`** : tout ce que vous ne mettez pas dans votre `skin.json`
+garde la valeur du skin Classique. Un skin peut donc ne faire que 3 lignes :
+
+```json
+{
+  "nom": "Voiture verte",
+  "voiture": { "carrosserie": "#1f8a3a" }
+}
+```
+
+Les tableaux (par exemple la liste des couleurs de murs) remplacent entièrement ceux de Classique, ils ne s'ajoutent pas.
+
+## 2. Tout ce qu'on peut régler dans `skin.json`
+
+Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : [`skins/classique/skin.json`](skins/classique/skin.json).
+
+| Clé | Ce que ça change |
+|---|---|
+| `nom`, `auteur`, `description` | infos sur le skin |
+| `ciel` | couleur du ciel (et du brouillard) |
+| `brouillard` | `[début, fin]` du brouillard en mètres |
+| `sol` | sol par défaut (entre les bâtiments) |
+| `lumiere.ciel`, `lumiere.sol`, `lumiere.intensite` | lumière ambiante (venant du ciel / renvoyée par le sol) |
+| `lumiere.soleil`, `lumiere.soleilIntensite` | couleur et force du soleil (qui fait les ombres) |
+| `lumiere.exposition` | luminosité générale de l'image |
+| `routes.trottoir`, `routes.pieton`, `routes.chaussee`, `routes.marquage` | trottoirs, rues piétonnes, asphalte, lignes blanches |
+| `batiments.murs` | liste de couleurs de façades, tirées au hasard pour chaque bâtiment |
+| `batiments.toits` | liste de couleurs de toits plats |
+| `batiments.toitsTuiles` | couleur des toits des petites maisons (moins de 9 m) |
+| `fenetres.image` | image PNG/JPG d'une travée de façade, dans le dossier du skin (voir plus bas). `null` = fenêtre dessinée avec les couleurs suivantes |
+| `fenetres.mur`, `socle`, `cadre`, `vitre`, `reflet` | couleurs de la fenêtre dessinée |
+| `palettes` | palettes de façades pour des zones précises (`gp` = Grand-Place, `royal` = Palais Royal), voir `tint` dans `data/monuments.json` |
+| `nature.pelouse`, `foret`, `terrain`, `eau`, `eauReflet`, `tronc` | parcs, bois, terrains de sport, canal et étangs, troncs d'arbres |
+| `nature.feuillage` | couleur des arbres en TSL : `[base, variation]` pour `teinte`, `saturation`, `luminosite` (0 à 1) |
+| `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
+| `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
+| `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
+| `minicarte.fond`, `bordure`, `route`, `pieton` | la mini-carte |
+| `monuments` | nom du fichier JS des modèles de monuments dans le dossier du skin (voir §4) |
+| `monumentsEnPlus` | liste de monuments à ajouter à la carte (voir §5) |
+
+## 3. Texture de façade
+
+Mettez une image dans votre dossier, par exemple `skins/monskin/facade.png`, et :
+
+```json
+"fenetres": { "image": "facade.png" }
+```
+
+L'image est répétée sur les murs : **une répétition = 4 m de large et un étage (environ 3,3 m) de haut**.
+Une image carrée de 128×128 ou 256×256 px avec une fenêtre au milieu marche très bien.
+Elle est multipliée par la couleur du mur : dessinez-la en clair (blanc = couleur du mur telle quelle).
+
+## 4. Modèles des monuments
+
+Les monuments sont dessinés par du code three.js dans [`skins/classique/monuments.js`](skins/classique/monuments.js) :
+une fonction par type (`atomium`, `tower`, `manneken`, `flag`, `arch`, `basilica`, `justice`).
+
+Pour changer un ou plusieurs monuments dans votre skin :
+
+```json
+"monuments": "monuments.js"
+```
+
+et créez `skins/monskin/monuments.js` avec **seulement les types que vous redessinez** (les autres viennent de Classique) :
+
+```js
+export default {
+  // Un Manneken-Pis géant en or
+  manneken({THREE, g, L, put, box2}) {
+    const or = new THREE.MeshStandardMaterial({ color: '#d4ad45', metalness: .9, roughness: .25 });
+    put(g, new THREE.BoxGeometry(4, 6, 4), or, 0, 3, 0);
+    put(g, new THREE.SphereGeometry(2, 20, 14), or, 0, 8, 0);
+    box2(g, L.x, L.z, 0, 2, 2, 20); // collision
+  },
+};
+```
+
+Chaque fonction reçoit :
+
+| | |
+|---|---|
+| `THREE` | three.js |
+| `g` | un `THREE.Group` déjà placé et tourné : dessinez autour de (0, 0, 0), en mètres, `y` vers le haut |
+| `L` | l'entrée du monument (`x`, `z`, `ry`, `name` + vos champs à vous) |
+| `put(parent, geo, mat, x, y, z)` | ajoute un mesh avec ombres et le renvoie |
+| `tube(parent, a, b, rayon, mat)` | cylindre entre deux `THREE.Vector3` |
+| `box2(g, x, z, ry, demiLargeur, demiProfondeur, hauteur)` | boîte de collision, **en coordonnées monde** (`L.x + …`) |
+| `stone(couleur)` | matériau mat rapide |
+| `skin`, `renderer`, `scene`, `cache` | le skin fusionné, le renderer, la scène, un objet partagé |
+
+Pour charger un modèle glTF, importez `GLTFLoader` depuis
+`https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js` en haut de votre `monuments.js`
+et ajoutez le modèle dans `g` une fois chargé. Vérifiez que vous avez le droit de redistribuer le modèle.
+
+## 5. Ajouter un monument
+
+Ajoutez dans votre `skin.json` :
+
+```json
+"monumentsEnPlus": [
+  { "t": "fontaine", "name": "Ma fontaine", "x": 120, "z": -340, "ry": 0 }
+]
+```
+
+et une fonction `fontaine(ctx){…}` dans votre `monuments.js`. Le monument apparaît aussi comme raccourci dans la recherche.
+
+Pour trouver `x` et `z` : en mètres depuis la Grand-Place, `x` vers l'est et `z` vers le **sud**.
+Depuis une latitude/longitude : `x = (lon - 4.3525) * 70 287`, `z = -(lat - 50.8467) * 110 574`.
+
+Pour ajouter un monument **à tous les skins**, mettez-le plutôt dans `data/monuments.json` et sa fonction dans
+`skins/classique/monuments.js`. `hide` y liste les bâtiments à cacher (`[x, z, rayon, collision 0/1]`) quand un monument
+les remplace, et `tint` les zones de façades colorées (`[x, z, rayon, "nomDePalette"]`).
+
+## 6. Partager son skin
+
+Faites un fork, ajoutez votre dossier dans `skins/` et son nom dans `skins/index.json`, puis ouvrez une pull request.
+Merci de n'utiliser que des images et des modèles que vous avez le droit de partager, sans logo ni marque déposée.

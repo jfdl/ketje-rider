@@ -1,0 +1,67 @@
+{
+  "nom": "Nuit",
+  "auteur": "Ketje Rider",
+  "description": "Exemple de skin : Bruxelles de nuit. Ne change que des couleurs, tout le reste vient du skin Classique.",
+  "ciel": "#1a2742",
+  "brouillard": [
+    120,
+    900
+  ],
+  "sol": "#3a3a42",
+  "lumiere": {
+    "ciel": "#8fa3d6",
+    "sol": "#3a3a48",
+    "intensite": 1.6,
+    "soleil": "#c8d4ff",
+    "soleilIntensite": 1.3,
+    "exposition": 1.3
+  },
+  "routes": {
+    "trottoir": "#6a6a76",
+    "pieton": "#57505e",
+    "chaussee": "#2c2d34",
+    "marquage": "#f5d76e"
+  },
+  "batiments": {
+    "murs": [
+      "#6d7488",
+      "#7a7f93",
+      "#5f6577",
+      "#81788f",
+      "#6b7586"
+    ],
+    "toits": [
+      "#16181d",
+      "#1d2027",
+      "#22252c"
+    ],
+    "toitsTuiles": "#2b1f1c"
+  },
+  "fenetres": {
+    "mur": "#ffffff",
+    "socle": "#55586a",
+    "cadre": "#4a4d5c",
+    "vitre": "#ffcf66",
+    "reflet": "#fff0c0"
+  },
+  "nature": {
+    "pelouse": "#2f4a2a",
+    "foret": "#1f3320",
+    "terrain": "#355a2c",
+    "eau": "#14304a",
+    "eauReflet": "#7f9cff"
+  },
+  "voiture": {
+    "carrosserie": "#f4c20d",
+    "phares": "#ffffff"
+  },
+  "interface": {
+    "accent": "#f4c20d"
+  },
+  "minicarte": {
+    "fond": "#2a2d36",
+    "bordure": "#111",
+    "route": "#6f7685",
+    "pieton": "#4b4f5c"
+  }
+}

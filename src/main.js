@@ -1,0 +1,535 @@
+// Ketje Rider — moteur du jeu (three.js). Licence MIT, voir LICENSE.
+// Les couleurs, textures et modèles des monuments viennent du dossier skins/ : voir SKINS.md.
+import * as THREE from 'three';
+{
+const $=s=>document.querySelector(s);
+const bar=$('#bar i'), lt=$('#lt'), busy=$('#busy');
+
+async function getJSON(url, onBytes){
+  const r=await fetch(url); if(!r.ok)throw new Error(url+' '+r.status);
+  if(!onBytes)return r.json();
+  const rd=r.body.getReader(); const parts=[]; let n=0;
+  for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); n+=value.length; onBytes(n);}
+  const buf=new Uint8Array(n); let o=0; for(const p of parts){buf.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+// ---------- skins ----------
+// Un skin = un dossier skins/<nom>/ avec un skin.json (et en option monuments.js, images…).
+// Le skin choisi est fusionné par-dessus « classique » : il suffit d'y mettre ce qu'on change.
+async function loadSkin(){
+  const merge=(a,b)=>{if(Array.isArray(b)||typeof b!=='object'||b===null)return b;const o={...a};for(const k in b)o[k]=(k in o)?merge(o[k],b[k]):b[k];return o};
+  const want=(new URLSearchParams(location.search).get('skin')||localStorage.getItem('ketje-skin')||'classique').replace(/[^\w-]/g,'');
+  const base=await getJSON('skins/classique/skin.json');
+  let skin=base,name='classique';
+  if(want!=='classique'){try{skin=merge(base,await getJSON(`skins/${want}/skin.json`));name=want}catch(e){console.warn('Skin introuvable :',want,e)}}
+  const builders={...(await import('../skins/classique/monuments.js')).default};
+  if(name!=='classique'&&(await getJSON(`skins/${want}/skin.json`).catch(()=>({}))).monuments){
+    try{Object.assign(builders,(await import(`../skins/${name}/${skin.monuments}`)).default)}catch(e){console.warn('monuments.js du skin',e)}}
+  // menu de choix du skin
+  const sel=$('#skin'); if(sel){getJSON('skins/index.json').then(list=>{for(const n of list){const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o)}sel.value=name}).catch(()=>{});
+    sel.onchange=()=>{localStorage.setItem('ketje-skin',sel.value);const u=new URL(location);u.searchParams.set('skin',sel.value);location.href=u}}
+  return {skin,builders,name};
+}
+const R=await getJSON('data/world.json',n=>{bar.style.width=Math.min(70,n/2.25e6*70)+'%';lt.textContent='Chargement des rues… '+(n/1e6).toFixed(1)+' Mo'});
+Object.assign(R,await getJSON('data/monuments.json'));
+// ---------- skin ----------
+const {skin:K,builders:BUILD,name:SKIN}=await loadSkin();
+if(K.monumentsEnPlus)R.landmarks=[...R.landmarks,...K.monumentsEnPlus];
+for(const [k,v] of Object.entries(K.interface||{})){const css={accent:'--accent',encre:'--ink',fondChargement:'--load'}[k];if(css)document.documentElement.style.setProperty(css,v)}
+lt.textContent='Chargement du premier quartier…';
+
+// ---------- renderer / scene ----------
+const canvas=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=K.lumiere.exposition;
+const scene=new THREE.Scene();
+const SKY=new THREE.Color(K.ciel);
+scene.background=SKY; scene.fog=new THREE.Fog(SKY,K.brouillard[0],K.brouillard[1]);
+const camera=new THREE.PerspectiveCamera(62,1,0.3,2500);
+scene.add(new THREE.HemisphereLight(K.lumiere.ciel,K.lumiere.sol,K.lumiere.intensite));
+const sun=new THREE.DirectionalLight(K.lumiere.soleil,K.lumiere.soleilIntensite);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:500});
+sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.4;
+scene.add(sun,sun.target);
+const SUNDIR=new THREE.Vector3(-0.45,0.8,0.35).normalize();
+const [bx0,bz0,bx1,bz1]=R.bounds, T=R.tile;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshLambertMaterial({color:K.sol}));
+ground.rotation.x=-Math.PI/2; ground.position.y=-0.08; ground.receiveShadow=true; scene.add(ground);
+const gkey=(i,j)=>i*100000+j;
+
+// ---------- roads (all in memory, meshes built per tile) ----------
+const roads=R.roads.map(([c,n,p])=>{const pts=[];for(let i=0;i<p.length;i+=2)pts.push(p[i]/10,p[i+1]/10);return {c,n,w:R.widths[c],pts}});
+const PED=R.classes.indexOf('pedestrian'), SRV=R.classes.indexOf('service');
+const MAJ=new Set(['motorway','trunk','primary','secondary','tertiary'].map(c=>R.classes.indexOf(c)));
+const roadsByTile=new Map();
+for(const r of roads){const k=gkey(Math.floor(r.pts[0]/T),Math.floor(r.pts[1]/T));const l=roadsByTile.get(k);l?l.push(r):roadsByTile.set(k,[r])}
+function flatGeo(pos){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const n=new Float32Array(pos.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(n,3));return g}
+function ribbon(pos,list,widthFn,y){
+  const push=(x,z)=>pos.push(x,y,z);
+  for(const r of list){
+    const w=widthFn(r)/2; if(w<=0)continue; const p=r.pts;
+    for(let i=0;i<p.length-2;i+=2){
+      const ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3];
+      const L=Math.hypot(bx-ax,bz-az)||1; const nx=-(bz-az)/L*w,nz=(bx-ax)/L*w;
+      push(ax+nx,az+nz);push(bx+nx,bz+nz);push(bx-nx,bz-nz);
+      push(ax+nx,az+nz);push(bx-nx,bz-nz);push(ax-nx,az-nz);
+    }
+    const seg=w>4?14:10;
+    for(let i=0;i<p.length;i+=2){const x=p[i],z=p[i+1];
+      for(let k=0;k<seg;k++){const a=k/seg*Math.PI*2,b=(k+1)/seg*Math.PI*2;push(x,z);push(x+Math.cos(b)*w,z+Math.sin(b)*w);push(x+Math.cos(a)*w,z+Math.sin(a)*w);}}
+  }
+  return pos;
+}
+function dashes(pos,list){
+  const y=0.08,hw=0.09;
+  for(const r of list){ if(!MAJ.has(r.c))continue; const p=r.pts; let t=0;
+    for(let i=0;i<p.length-2;i+=2){
+      const ax=p[i],az=p[i+1],dx=p[i+2]-ax,dz=p[i+3]-az,L=Math.hypot(dx,dz); if(!L)continue;
+      const ux=dx/L,uz=dz/L,nx=-uz*hw,nz=ux*hw;
+      for(let s=(9-t%9)%9; s<L; s+=9){const e=Math.min(L,s+3.2);const x0=ax+ux*s,z0=az+uz*s,x1=ax+ux*e,z1=az+uz*e;
+        pos.push(x0+nx,y,z0+nz,x1+nx,y,z1+nz,x1-nx,y,z1-nz,x0+nx,y,z0+nz,x1-nx,y,z1-nz,x0-nx,y,z0-nz);}
+      t+=L;
+    }
+  }
+  return pos;
+}
+const flatMat=(color,off)=>new THREE.MeshLambertMaterial({color,polygonOffset:true,polygonOffsetFactor:-off,polygonOffsetUnits:-off*4});
+const M_SIDE=flatMat(K.routes.trottoir,1), M_PED=flatMat(K.routes.pieton,2), M_ROAD=flatMat(K.routes.chaussee,3), M_DASH=flatMat(K.routes.marquage,4);
+
+// ---------- buildings ----------
+const winTex=(()=>{const F=K.fenetres;let t;
+  if(F.image){t=new THREE.TextureLoader().load(`skins/${SKIN}/${F.image}`)}
+  else{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle=F.mur;x.fillRect(0,0,128,128);
+  x.fillStyle=F.socle;x.fillRect(0,118,128,10);
+  x.fillStyle=F.cadre;x.fillRect(34,22,60,84);
+  x.fillStyle=F.vitre;x.fillRect(40,28,48,74);
+  x.fillStyle=F.reflet;x.fillRect(40,28,48,20);
+  x.fillStyle=F.cadre;x.fillRect(62,28,4,74);
+  t=new THREE.CanvasTexture(c)}
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t})();
+const WALLS=K.batiments.murs.map(c=>new THREE.Color(c));
+const ROOFS=K.batiments.toits.map(c=>new THREE.Color(c)), ROOF_TILE=new THREE.Color(K.batiments.toitsTuiles);
+const wallMat=new THREE.MeshLambertMaterial({map:winTex,vertexColors:true,side:THREE.DoubleSide});
+const roofMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const CC=16; // collision cell
+const HIDE=R.hide||[], TINT=R.tint||[];
+const PALS=Object.fromEntries(Object.entries(K.palettes).map(([k,v])=>[k,v.map(c=>new THREE.Color(c))]));
+function buildTile(i,j,[B,G]){
+  const tile={i,j,meshes:[],grid:new Map(),edges:null,x0:i*T-60,z0:j*T-60,x1:(i+1)*T+60,z1:(j+1)*T+60};
+  const edges=[];
+  const addEdge=(ax,az,bx,bz,eh)=>{const id=edges.length/5;edges.push(ax,az,bx,bz,eh);
+    const i0=Math.floor(Math.min(ax,bx)/CC),i1=Math.floor(Math.max(ax,bx)/CC),j0=Math.floor(Math.min(az,bz)/CC),j1=Math.floor(Math.max(az,bz)/CC);
+    for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const k=gkey(a,b);const l=tile.grid.get(k);l?l.push(id):tile.grid.set(k,[id])}};
+  let seed=(i*7919+j*104729)>>>0||1; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const w=[],wu=[],wc=[],r=[],rcs=[];
+  for(const [h10,rings] of B){
+    const h=h10/10; const rs=rings.map(q=>{const v=[];for(let k=0;k<q.length;k+=2)v.push(new THREE.Vector2(q[k]/10,q[k+1]/10));return v});
+    let col=WALLS[Math.floor(rnd()*WALLS.length)], rc=h<9&&rnd()<.4?ROOF_TILE:ROOFS[Math.floor(rnd()*ROOFS.length)];
+    const p0=rs[0][0]; let hid=null;
+    for(const hd of HIDE)if(Math.hypot(p0.x-hd[0],p0.y-hd[1])<hd[2]){hid=hd;break}
+    if(hid){if(hid[3])for(const ring of rs)for(let k=0;k<ring.length;k++){const a=ring[k],b=ring[(k+1)%ring.length];addEdge(a.x,a.y,b.x,b.y,h)}continue}
+    for(const tn of TINT)if(Math.hypot(p0.x-tn[0],p0.y-tn[1])<tn[2]){const pal=PALS[tn[3]];if(!pal)break;col=pal[Math.floor(rnd()*pal.length)];if(tn[3]==='gp')rc=ROOFS[1%ROOFS.length];break}
+    const vScale=Math.max(1,Math.round(h/3.3))/h;
+    for(const ring of rs){ let u=0;
+      for(let k=0;k<ring.length;k++){
+        const a=ring[k],b=ring[(k+1)%ring.length]; const L=a.distanceTo(b); if(L<0.01)continue;
+        addEdge(a.x,a.y,b.x,b.y,h);
+        const u0=u/4,u1=(u+L)/4; u+=L; const v1=h*vScale;
+        w.push(a.x,0,a.y,b.x,0,b.y,b.x,h,b.y, a.x,0,a.y,b.x,h,b.y,a.x,h,a.y);
+        wu.push(u0,0,u1,0,u1,v1, u0,0,u1,v1,u0,v1);
+        for(let q=0;q<6;q++)wc.push(col.r,col.g,col.b);
+      }}
+    const o=rs[0], holes=rs.slice(1); let tris; try{tris=THREE.ShapeUtils.triangulateShape(o,holes)}catch(e){tris=[]}
+    const all=o.concat(...holes);
+    for(let t of tris){const a=all[t[0]],b=all[t[1]],c=all[t[2]];if((b.y-a.y)*(c.x-a.x)-(b.x-a.x)*(c.y-a.y)<0)t=[t[0],t[2],t[1]];for(const idx of t){const p=all[idx];r.push(p.x,h,p.y);rcs.push(rc.r,rc.g,rc.b)}}
+  }
+  if(w.length){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(w,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(wu,2));g.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));g.computeVertexNormals();
+    const m=new THREE.Mesh(g,wallMat);m.castShadow=m.receiveShadow=true;tile.meshes.push(m);
+    const gr=flatGeo(r);gr.setAttribute('color',new THREE.Float32BufferAttribute(rcs,3));
+    const mr=new THREE.Mesh(gr,roofMat);mr.castShadow=mr.receiveShadow=true;tile.meshes.push(mr);
+  }
+  const rl=roadsByTile.get(gkey(i,j))||[];
+  if(rl.length){
+    const cars=rl.filter(r=>r.c!==PED), peds=rl.filter(r=>r.c===PED);
+    const add=(pos,mat,order)=>{if(!pos.length)return;const m=new THREE.Mesh(flatGeo(pos),mat);m.receiveShadow=true;m.renderOrder=order;tile.meshes.push(m)};
+    add(ribbon([],rl,r=>r.c===SRV?r.w+1.5:r.w+5,0.02),M_SIDE,1);
+    add(ribbon([],peds,r=>r.w,0.04),M_PED,2);
+    add(ribbon([],cars,r=>r.w,0.06),M_ROAD,3);
+    add(dashes([],cars),M_DASH,4);
+  }
+  if(G){
+    const tri=(arr,y)=>{const pos=[];for(let k=0;k<arr.length;k+=6){let ax=arr[k],az=arr[k+1],bx=arr[k+2],bz=arr[k+3],cx=arr[k+4],cz=arr[k+5];
+      if((bz-az)*(cx-ax)-(bx-ax)*(cz-az)<0){[bx,cx]=[cx,bx];[bz,cz]=[cz,bz]}pos.push(ax,y,az,bx,y,bz,cx,y,cz)}return pos};
+    const addF=(arr,mat,y,order)=>{if(!arr||!arr.length)return;const m=new THREE.Mesh(flatGeo(tri(arr,y)),mat);m.receiveShadow=true;m.renderOrder=order;tile.meshes.push(m)};
+    addF(G.g1,M_FOREST,-0.02,0); addF(G.g0,M_GRASS,-0.01,0); addF(G.g2,M_PITCH,0.0,0); addF(G.w,M_WATER,0.01,0);
+    const t=G.t; const n=t.length/2;
+    if(n){
+      const tr=new THREE.InstancedMesh(TRUNK,bark2,n), cr=new THREE.InstancedMesh(CROWN,crownMat,n);
+      const M=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), p=new THREE.Vector3(), c=new THREE.Color();
+      for(let k=0;k<n;k++){const x=t[k*2],z=t[k*2+1];const r=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;const s=0.75+r*0.6;
+        q.setFromAxisAngle(UPV,r*6.28);
+        p.set(x,0,z);sc.set(s,s*(0.9+r*0.4),s);M.compose(p,q,sc);tr.setMatrixAt(k,M);
+        p.set(x,5.6*s,z);sc.set(3*s,3.3*s,3*s);M.compose(p,q,sc);cr.setMatrixAt(k,M);
+        {const f=K.nature.feuillage;c.setHSL(f.teinte[0]+r*f.teinte[1],f.saturation[0]+r*f.saturation[1],f.luminosite[0]+r*f.luminosite[1])}cr.setColorAt(k,c);
+        addEdge(x-0.35,z-0.35,x+0.35,z-0.35,8);addEdge(x+0.35,z-0.35,x+0.35,z+0.35,8);addEdge(x+0.35,z+0.35,x-0.35,z+0.35,8);addEdge(x-0.35,z+0.35,x-0.35,z-0.35,8);}
+      tr.castShadow=cr.castShadow=true; cr.receiveShadow=true; tr.computeBoundingSphere(); cr.computeBoundingSphere(); tile.meshes.push(tr,cr);
+    }
+  }
+  tile.edges=new Float32Array(edges);
+  for(const m of tile.meshes)scene.add(m);
+  return tile;
+}
+const tileSet=new Set(R.tiles.map(([i,j])=>gkey(i,j)));
+const hasG=new Set((R.gtiles||[]).map(([i,j])=>gkey(i,j))); for(const k of hasG)tileSet.add(k);
+const M_GRASS=new THREE.MeshLambertMaterial({color:K.nature.pelouse}), M_FOREST=new THREE.MeshLambertMaterial({color:K.nature.foret}), M_PITCH=new THREE.MeshLambertMaterial({color:K.nature.terrain});
+const M_WATER=new THREE.MeshPhongMaterial({color:K.nature.eau,specular:K.nature.eauReflet,shininess:90});
+const TRUNK=new THREE.CylinderGeometry(0.18,0.28,3.6,6); TRUNK.translate(0,1.8,0);
+const CROWN=new THREE.IcosahedronGeometry(1,1); const UPV=new THREE.Vector3(0,1,0);
+const bark2=new THREE.MeshLambertMaterial({color:K.nature.tronc}), crownMat=new THREE.MeshLambertMaterial({color:'#ffffff'});
+const fetchTile=t=>Promise.all([hasB.has(t.k)?getJSON(`data/t/${t.i}_${t.j}.json`):[],hasG.has(t.k)?getJSON(`data/g/${t.i}_${t.j}.json`):null]);
+for(const k of roadsByTile.keys())tileSet.add(k);
+const loaded=new Map(), pending=new Set(), buildQ=[];
+let inflight=0;
+function wantTiles(x,z,rad){
+  const out=[]; const i0=Math.floor((x-rad)/T),i1=Math.floor((x+rad)/T),j0=Math.floor((z-rad)/T),j1=Math.floor((z+rad)/T);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=gkey(i,j);if(!tileSet.has(k))continue;
+    const dx=Math.max(i*T-x,0,x-(i+1)*T),dz=Math.max(j*T-z,0,z-(j+1)*T);const d=Math.hypot(dx,dz);if(d<=rad)out.push({i,j,k,d})}
+  return out.sort((a,b)=>a.d-b.d);
+}
+const hasB=new Set(R.tiles.map(([i,j])=>gkey(i,j)));
+function pump(){
+  const want=wantTiles(st.x,st.z,1000);
+  for(const t of want){
+    if(loaded.has(t.k)||pending.has(t.k))continue;
+    if(inflight>=3)break;
+    pending.add(t.k);inflight++;
+    fetchTile(t).then(B=>{buildQ.push({...t,B})}).catch(()=>{pending.delete(t.k)}).finally(()=>inflight--);
+  }
+  for(const [k,tile] of loaded){
+    const cx=(tile.i+.5)*T,cz=(tile.j+.5)*T;
+    if(Math.hypot(cx-st.x,cz-st.z)>1900){for(const m of tile.meshes){scene.remove(m);m.geometry.dispose()}loaded.delete(k)}
+  }
+  busy.style.display=want.slice(0,4).some(t=>!loaded.has(t.k))?'block':'none';
+}
+function buildOne(){
+  if(!buildQ.length)return;
+  buildQ.sort((a,b)=>Math.hypot((a.i+.5)*T-st.x,(a.j+.5)*T-st.z)-Math.hypot((b.i+.5)*T-st.x,(b.j+.5)*T-st.z));
+  const t=buildQ.shift(); pending.delete(t.k); if(loaded.has(t.k))return;
+  loaded.set(t.k,buildTile(t.i,t.j,t.B));
+}
+
+// ---------- street names lookup ----------
+const sgrid=new Map(), SC=30;
+roads.forEach((r,ri)=>{const p=r.pts;for(let i=0;i<p.length-2;i+=2){
+  const i0=Math.floor(Math.min(p[i],p[i+2])/SC),i1=Math.floor(Math.max(p[i],p[i+2])/SC),j0=Math.floor(Math.min(p[i+1],p[i+3])/SC),j1=Math.floor(Math.max(p[i+1],p[i+3])/SC);
+  for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const k=gkey(a,b);let l=sgrid.get(k);if(!l)sgrid.set(k,l=[]);l.push(ri,i)}}});
+function segDist(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;let t=L2?((px-ax)*dx+(pz-az)*dz)/L2:0;t=Math.max(0,Math.min(1,t));const x=ax+dx*t,z=az+dz*t;return [Math.hypot(px-x,pz-z),x,z,dx,dz]}
+function nearestRoad(x,z,filter,rc=1){
+  let best=null,bd=1e9; const i=Math.floor(x/SC),j=Math.floor(z/SC);
+  for(let a=i-rc;a<=i+rc;a++)for(let b=j-rc;b<=j+rc;b++){const l=sgrid.get(gkey(a,b));if(!l)continue;
+    for(let k=0;k<l.length;k+=2){const r=roads[l[k]];if(filter&&!filter(r))continue;const p=r.pts,s=l[k+1];const d=segDist(x,z,p[s],p[s+1],p[s+2],p[s+3]);if(d[0]<bd){bd=d[0];best={r,d}}}}
+  return best&&{...best,dist:bd};
+}
+// communes
+const communes=R.communes.map(([name,polys])=>({name:name.split(' - ')[0],polys:polys.map(p=>{const a=[];for(let i=0;i<p.length;i+=2)a.push(p[i],p[i+1]);return a})}));
+function inPoly(x,z,p){let c=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const xi=p[i],zi=p[i+1],xj=p[j],zj=p[j+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
+const communeAt=(x,z)=>communes.find(c=>c.polys.some(p=>inPoly(x,z,p)))?.name||'Bruxelles';
+
+const statics=[];
+// ---------- landmarks ----------
+if(R.landmarks){
+    const stone=c=>new THREE.MeshLambertMaterial({color:c});
+  const lmCol={grid:new Map(),x0:1e9,z0:1e9,x1:-1e9,z1:-1e9}, led=[];
+  const ledge=(ax,az,bx,bz,eh)=>{const id=led.length/5;led.push(ax,az,bx,bz,eh);lmCol.x0=Math.min(lmCol.x0,ax,bx)-5;lmCol.z0=Math.min(lmCol.z0,az,bz)-5;lmCol.x1=Math.max(lmCol.x1,ax,bx)+5;lmCol.z1=Math.max(lmCol.z1,az,bz)+5;
+    const i0=Math.floor(Math.min(ax,bx)/CC),i1=Math.floor(Math.max(ax,bx)/CC),j0=Math.floor(Math.min(az,bz)/CC),j1=Math.floor(Math.max(az,bz)/CC);
+    for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const k=gkey(a,b);const l=lmCol.grid.get(k);l?l.push(id):lmCol.grid.set(k,[id])}};
+  const box2=(g,x,z,ry,hw,hd,eh)=>{const c=Math.cos(ry),s=Math.sin(ry);const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[x+u*c+v*s,z-u*s+v*c]);for(let i=0;i<4;i++)ledge(P[i][0],P[i][1],P[(i+1)%4][0],P[(i+1)%4][1],eh)};
+  const put=(parent,geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
+  const tube=(parent,a,b,r,mat)=>{const d=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());m.castShadow=true;parent.add(m)};
+  const ctx={THREE,renderer,scene,R,skin:K,put,tube,box2,stone,cache:R};
+  for(const L of R.landmarks){
+    const g=new THREE.Group(); g.position.set(L.x,0,L.z); g.rotation.y=L.ry||0; scene.add(g);
+    const fn=BUILD[L.t]; if(!fn){console.warn('Monument inconnu dans le skin :',L.t);continue}
+    try{fn({...ctx,g,L})}catch(e){console.error('Monument',L.t,e)}
+  }
+  lmCol.edges=new Float32Array(led); statics.push(lmCol);
+}
+
+// ---------- car ----------
+const car=new THREE.Group(); scene.add(car);
+{
+  const paint=new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.35,metalness:.3});
+  const dark=new THREE.MeshStandardMaterial({color:K.voiture.sombre,roughness:.6});
+  const glass=new THREE.MeshStandardMaterial({color:K.voiture.vitres,roughness:.1,metalness:.6});
+  const light=new THREE.MeshBasicMaterial({color:K.voiture.phares}), rear=new THREE.MeshBasicMaterial({color:K.voiture.feuxArriere});
+  const box=(w,h,l,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);b.position.set(x,y,z);b.castShadow=true;car.add(b);return b};
+  box(1.78,0.62,4.1,paint,0,0.62,0);
+  box(1.56,0.55,2.0,glass,0,1.2,-0.25);
+  box(1.6,0.08,1.9,paint,0,1.5,-0.25);
+  box(1.8,0.25,0.15,dark,0,0.42,2.08); box(1.8,0.25,0.15,dark,0,0.42,-2.08);
+  box(0.35,0.14,0.05,light,0.62,0.74,2.06); box(0.35,0.14,0.05,light,-0.62,0.74,2.06);
+  box(0.35,0.12,0.05,rear,0.64,0.76,-2.06); box(0.35,0.12,0.05,rear,-0.64,0.76,-2.06);
+  const wg=new THREE.CylinderGeometry(0.34,0.34,0.26,18); wg.rotateZ(Math.PI/2);
+  car.userData.wheels=[[0.82,1.3],[-0.82,1.3],[0.82,-1.3],[-0.82,-1.3]].map(([x,z])=>{const w=new THREE.Mesh(wg,dark);w.position.set(x,0.34,z);w.castShadow=true;w.rotation.order='YXZ';car.add(w);return w});
+}
+const MAINS=new Set(['primary','secondary','tertiary'].map(c=>R.classes.indexOf(c)));
+const carS={x:0,z:0,y:0,h:0,v:0,steer:0}; let st=carS;
+const heS={x:0,z:0,y:0,h:0,v:0,vx:0,vz:0,vy:0,rot:0,heli:true};
+function placeOnRoad(x,z,filter,faceX,faceZ){
+  let best=null; for(let rc=1;!best&&rc<40;rc*=2)best=nearestRoad(x,z,filter,rc);
+  if(!best)return;
+  const [,rx,rz,dx,dz]=best.d; let h=Math.atan2(dx,dz);
+  if(faceX!==undefined&&Math.sin(h)*(faceZ-rz)-Math.cos(h)*(faceX-rx)<0)h+=Math.PI;
+  Object.assign(carS,{x:rx,z:rz,h,v:0,steer:0}); camInit=false; if(st===heS){st=carS;heli.visible=false;document.body.classList.remove('flying');$('#hbtn').textContent='🚁 Hélicoptère'}
+}
+const spawn=()=>placeOnRoad(280,130,r=>MAINS.has(r.c));
+
+// ---------- input ----------
+const keys={};
+const map={ArrowUp:'up',KeyW:'up',KeyZ:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',KeyQ:'left',ArrowRight:'right',KeyD:'right',Space:'brake'};
+let camMode=0, camInit=false;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=map[e.code];if(k){keys[k]=1;e.preventDefault()} if(e.code==='KeyC')camMode=(camMode+1)%3; if(e.code==='KeyH'){toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère'} if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX'){keys.sink=1;e.preventDefault()} if(e.code==='KeyR'){spawn();pin.visible=false}});
+addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=0; if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX')keys.sink=0});
+$('#hbtn').addEventListener('click',()=>{toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère';$('#hbtn').blur()});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+document.querySelectorAll('.tc button').forEach(b=>{const k=b.dataset.k;
+  const on=e=>{e.preventDefault();keys[k]=1;b.classList.add('on')}, off=e=>{e.preventDefault();keys[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);});
+addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true});
+
+// ---------- physics ----------
+function pushOut(px,pz,py=0,RAD=1.0){
+  let hit=false,nx=0,nz=0; const i=Math.floor(px/CC),j=Math.floor(pz/CC);
+  for(const tile of [...loaded.values(),...statics]){
+    if(px<tile.x0||px>tile.x1||pz<tile.z0||pz>tile.z1)continue;
+    const E=tile.edges; const seen=new Set();
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const l=tile.grid.get(gkey(a,b));if(!l)continue;
+      for(const id of l){if(seen.has(id))continue;seen.add(id);const o=id*5;if(E[o+4]<py)continue;
+        const [d,x,z]=segDist(px,pz,E[o],E[o+1],E[o+2],E[o+3]);
+        if(d<RAD){let ox,oz;if(d){const k=(RAD-d)/d;ox=(px-x)*k;oz=(pz-z)*k}else{ox=RAD;oz=0}px+=ox;pz+=oz;nx+=ox;nz+=oz;hit=true}}}
+  }
+  return {px,pz,hit,nx,nz};
+}
+function step(dt){
+  const up=keys.up?1:0, dn=keys.down?1:0, br=keys.brake?1:0;
+  const steerIn=(keys.left?1:0)-(keys.right?1:0);
+  const maxSteer=0.6/(1+Math.abs(st.v)*0.06);
+  st.steer+=(steerIn*maxSteer-st.steer)*Math.min(1,dt*8);
+  let a=0;
+  if(up) a=st.v<-0.5?16:9*(1-st.v/26);
+  if(dn) a=st.v>0.5?-16:-6*(1+st.v/8);
+  if(br) a=-Math.sign(st.v)*20;
+  a-=st.v*0.08+Math.sign(st.v)*0.6*(!up&&!dn?1:0);
+  const nv=st.v+a*dt; st.v=(br||(!up&&!dn))&&Math.sign(nv)!==Math.sign(st.v)?0:nv;
+  st.h+=st.v*Math.tan(st.steer)/2.6*dt;
+  const fx=Math.sin(st.h),fz=Math.cos(st.h);
+  let x=st.x+fx*st.v*dt, z=st.z+fz*st.v*dt;
+  for(let it=0;it<2;it++){
+    let any=false;
+    for(const off of [1.35,-1.35]){
+      const r=pushOut(x+fx*off,z+fz*off); if(r.hit){x+=r.px-(x+fx*off);z+=r.pz-(z+fz*off);any=true;
+        const L=Math.hypot(r.nx,r.nz)||1; const dot=(fx*r.nx+fz*r.nz)/L*Math.sign(st.v);
+        if(dot<-0.3)st.v*=0.4; else st.v*=0.985;}
+    }
+    if(!any)break;
+  }
+  st.x=Math.max(bx0,Math.min(bx1,x)); st.z=Math.max(bz0,Math.min(bz1,z));
+  car.position.set(st.x,0,st.z); car.rotation.y=st.h;
+  const ws=car.userData.wheels; for(const w of ws)w.rotation.x+=st.v*dt/0.34;
+  ws[0].rotation.y=ws[1].rotation.y=st.steer;
+}
+
+// ---------- helicopter ----------
+const heli=new THREE.Group(); heli.visible=false; scene.add(heli);
+{
+  const H=K.helicoptere, body=new THREE.MeshStandardMaterial({color:H.carrosserie,roughness:.4,metalness:.3}), dark=new THREE.MeshStandardMaterial({color:H.sombre,roughness:.6}), glass=new THREE.MeshStandardMaterial({color:H.vitres,roughness:.05,metalness:.5,transparent:true,opacity:.75}), white=new THREE.MeshLambertMaterial({color:H.derive});
+  const m=(g,mat,x,y,z)=>{const o=new THREE.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=true;heli.add(o);return o};
+  const cab=m(new THREE.SphereGeometry(1.4,20,14),body,0,1.9,0.4); cab.scale.set(1,0.95,1.6);
+  const bub=m(new THREE.SphereGeometry(1.15,20,14,0,Math.PI*2,0,Math.PI/2),glass,0,2.0,1.4); bub.rotation.x=Math.PI/2.4; bub.scale.set(1,1,0.9);
+  const boom=m(new THREE.CylinderGeometry(0.22,0.38,5.2,10),body,0,2.25,-3.2); boom.rotation.x=Math.PI/2;
+  m(new THREE.BoxGeometry(0.12,1.4,0.9),white,0,2.8,-5.6);
+  m(new THREE.BoxGeometry(1.6,0.08,0.5),body,0,2.3,-5.2);
+  for(const x of [-0.95,0.95]){const sk=m(new THREE.CylinderGeometry(0.07,0.07,3.6,8),dark,x,0.12,0.3);sk.rotation.x=Math.PI/2;
+    for(const z of [-0.7,1.2]){m(new THREE.CylinderGeometry(0.05,0.05,0.9,6),dark,x*0.8,0.55,z)}}
+  m(new THREE.CylinderGeometry(0.12,0.12,0.6,8),dark,0,3.35,0.3);
+  const rotor=new THREE.Group(); rotor.position.set(0,3.65,0.3); heli.add(rotor);
+  for(const a of [0,Math.PI/2]){const b=new THREE.Mesh(new THREE.BoxGeometry(10.5,0.06,0.32),dark);b.rotation.y=a;b.castShadow=true;rotor.add(b)}
+  const tail=new THREE.Group(); tail.position.set(0.12,2.9,-5.75); heli.add(tail);
+  for(const a of [0,Math.PI/2]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.04,1.5,0.14),dark);b.rotation.x=a;tail.add(b)}
+  heli.userData={rotor,tail};
+}
+function toggleHeli(toCar){
+  if(st===carS&&!toCar){Object.assign(heS,{x:carS.x+Math.cos(carS.h)*4,z:carS.z-Math.sin(carS.h)*4,y:0,h:carS.h,vx:0,vz:0,vy:0,v:0});st=heS;heli.visible=true;}
+  else if(st===heS){const hx=heS.x,hz=heS.z;st=carS;heli.visible=false;
+    if(Math.hypot(carS.x-hx,carS.z-hz)>15)placeOnRoad(hx,hz,r=>r.c!==PED);}
+  camInit=false; document.body.classList.toggle('flying',st===heS);
+}
+function stepHeli(dt){
+  const s=heS, fwd=(keys.up?1:0)-(keys.down?1:0), turn=(keys.left?1:0)-(keys.right?1:0), lift=(keys.brake||keys.rise?1:0)-(keys.sink?1:0);
+  s.vy+=((lift*9)-s.vy)*Math.min(1,dt*2.5);
+  const air=s.y>0.3;
+  s.rot+=((air||lift>0?1:0.15)-s.rot)*Math.min(1,dt*1.8);
+  if(air){
+    s.h+=turn*1.1*dt;
+    const fx=Math.sin(s.h),fz=Math.cos(s.h);
+    s.vx+=fx*fwd*14*dt; s.vz+=fz*fwd*14*dt;
+    const k=Math.exp(-dt*0.55); s.vx*=k; s.vz*=k;
+  }else{s.vx*=0.8;s.vz*=0.8; s.h+=turn*0.4*dt*s.rot;}
+  s.y=Math.max(0,Math.min(450,s.y+s.vy*dt*(s.rot>0.6||s.vy<0?1:0)));
+  if(s.y===0&&s.vy<0)s.vy=0;
+  let x=s.x+s.vx*dt, z=s.z+s.vz*dt;
+  const r=pushOut(x,z,s.y+0.2,4.2); if(r.hit){x=r.px;z=r.pz;const L=Math.hypot(r.nx,r.nz)||1,nx=r.nx/L,nz=r.nz/L,d=s.vx*nx+s.vz*nz;if(d<0){s.vx-=d*nx*1.4;s.vz-=d*nz*1.4}}
+  s.x=Math.max(bx0,Math.min(bx1,x)); s.z=Math.max(bz0,Math.min(bz1,z));
+  const fx=Math.sin(s.h),fz=Math.cos(s.h); const vf=s.vx*fx+s.vz*fz, vs=s.vx*fz-s.vz*fx;
+  s.v=Math.hypot(s.vx,s.vz);
+  heli.position.set(s.x,s.y,s.z); heli.rotation.set(0,s.h,0);
+  heli.rotateX(Math.max(-.3,Math.min(.3,vf*0.012+fwd*0.08*(air?1:0)))); heli.rotateZ(Math.max(-.35,Math.min(.35,-vs*0.02-turn*0.12*(air?1:0))));
+  heli.userData.rotor.rotation.y+=dt*28*s.rot; heli.userData.tail.rotation.x+=dt*40*s.rot;
+}
+
+// ---------- camera ----------
+const camPos=new THREE.Vector3(), tmp=new THREE.Vector3(), look=new THREE.Vector3();
+function updateCam(dt){
+  const fx=Math.sin(st.h),fz=Math.cos(st.h), H=st===heS, y=st.y;
+  if(camMode===0&&H){
+    tmp.set(st.x-fx*16,y+6.5,st.z-fz*16);
+    if(!camInit){camPos.copy(tmp);camInit=true}
+    camPos.lerp(tmp,1-Math.exp(-dt*3)); camPos.y=Math.max(camPos.y,1.5);
+    camera.position.copy(camPos); look.set(st.x+fx*8,y+1,st.z+fz*8); camera.lookAt(look);
+  }else if(camMode===1&&H){
+    camera.position.set(st.x+fx*1.6,y+2.1,st.z+fz*1.6); look.set(st.x+fx*20,y-3,st.z+fz*20); camera.lookAt(look);
+  }else if(camMode===0){
+    tmp.set(st.x-fx*7.5,3.4,st.z-fz*7.5);
+    if(!camInit){camPos.copy(tmp);camInit=true}
+    camPos.lerp(tmp,1-Math.exp(-dt*5));
+    camera.position.copy(camPos); look.set(st.x+fx*4,1.2,st.z+fz*4); camera.lookAt(look);
+  }else if(camMode===1){
+    camera.position.set(st.x+fx*0.2,1.35,st.z+fz*0.2); look.set(st.x+fx*10,1.2,st.z+fz*10); camera.lookAt(look);
+  }else{
+    camera.position.set(st.x-fx*25,y+70,st.z-fz*25); look.set(st.x+fx*10,y,st.z+fz*10); camera.lookAt(look);
+  }
+  sun.position.set(st.x+SUNDIR.x*200,SUNDIR.y*200,st.z+SUNDIR.z*200); sun.target.position.set(st.x,0,st.z);
+}
+
+// ---------- address search ----------
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const pin=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:K.interface.accent});const c=new THREE.Mesh(new THREE.ConeGeometry(2.2,6,16),m);c.rotation.x=Math.PI;c.position.y=3;const b=new THREE.Mesh(new THREE.SphereGeometry(3,20,14),m);b.position.y=8;pin.add(c,b);pin.visible=false;scene.add(pin)}
+let pinH=0, streets=null, addrLoading=null;
+function loadAddresses(){
+  if(addrLoading)return addrLoading;
+  return addrLoading=getJSON('data/addresses.json').then(A=>{
+    streets=A.map(([name,com,pc,flat])=>({name,com,pc,n:norm(name),flat}));
+    const byN=new Map(); for(const s of streets){const l=byN.get(s.n);l?l.push(s):byN.set(s.n,[s])}
+    const firstRoad=new Map(); roads.forEach(r=>{if(r.n>=0&&!firstRoad.has(r.n))firstRoad.set(r.n,r)});
+    R.names.forEach((nm,ni)=>{
+      const parts=nm.split(' - '); const hit=parts.map(p=>byN.get(norm(p))).find(Boolean);
+      if(hit){const all=norm(nm);for(const s of hit)if(!s.n.includes(all))s.n=all;return}
+      const r=firstRoad.get(ni); if(!r)return; const p=r.pts,k=Math.floor(p.length/4)*2;
+      streets.push({name:nm,com:communeAt(p[k],p[k+1]),pc:'',n:norm(nm),flat:['',Math.round(p[k]*10),Math.round(p[k+1]*10)]});
+    });
+    if(qEl.value)update();
+  }).catch(()=>{addrLoading=null});
+}
+function search(q){
+  q=norm(q); if(q.length<2||!streets)return [];
+  const words=q.split(' '); let num=null; const rest=[];
+  for(const w of words){ if(num===null&&/^\d+[a-z]?$/.test(w))num=w; else rest.push(w); }
+  if(!rest.length)return [];
+  const out=[];
+  for(const s of streets){
+    if(!rest.every(w=>s.n.includes(w)||(s.com&&norm(s.com).includes(w))))continue;
+    const sc=(s.n.startsWith(rest[0])?0:1)+(` ${s.n} `.includes(` ${rest.join(' ')} `)?0:1)+s.n.length/200;
+    out.push({s,sc});
+  }
+  if(num)for(const o of out){const f=o.s.flat;for(let i=0;i<f.length;i+=3)if(norm(f[i])===num){o.sc-=3;break}}
+  out.sort((a,b)=>a.sc-b.sc);
+  return out.slice(0,7).map(({s})=>{
+    const f=s.flat; let hit=null;
+    if(num){ for(let i=0;i<f.length;i+=3)if(norm(f[i])===num){hit=i;break}
+      if(hit===null){let bd=1e9;const nv=parseInt(num);for(let i=0;i<f.length;i+=3){const d=Math.abs(parseInt(f[i])-nv);if(d<bd){bd=d;hit=i}}} }
+    else hit=Math.floor(f.length/6)*3;
+    return {label:s.name+(num&&f[hit]?' '+f[hit]:''),sub:[s.pc,s.com].filter(Boolean).join(' '),x:f[hit+1]/10,z:f[hit+2]/10};
+  });
+}
+function goTo(x,z){
+  placeOnRoad(x,z,r=>r.c!==PED,x,z);
+  pin.position.set(x,0,z); pin.visible=true; pinH=0; pump();
+}
+const qEl=$('#q'), sugEl=$('#sug'); let results=[], sel=0;
+function renderSug(){sugEl.innerHTML='';results.forEach((r,i)=>{const b=document.createElement('button');b.type='button';if(i===sel)b.className='sel';b.append(r.label);const sm=document.createElement('small');sm.textContent=r.sub;b.append(sm);b.onclick=()=>pick(i);sugEl.append(b)});
+  const msg=!streets&&qEl.value.trim()?'Chargement des adresses…':qEl.value.trim().length>2&&!results.length?'Aucune adresse trouvée':'';
+  if(msg){const b=document.createElement('button');b.type='button';b.disabled=true;b.textContent=msg;sugEl.append(b)}}
+const MON=(R.landmarks||[]).map(L=>({label:L.name,sub:'Monument',x:L.x,z:L.z}));
+function update(){const q=norm(qEl.value);results=q?[...MON.filter(m=>norm(m.label).includes(q)),...search(qEl.value)].slice(0,8):MON;sel=0;renderSug()}
+function pick(i){const r=results[i];if(!r)return;goTo(r.x,r.z);qEl.value=r.label;results=[];sugEl.innerHTML='';qEl.blur()}
+qEl.addEventListener('focus',()=>{loadAddresses();update()});
+qEl.addEventListener('input',update);
+qEl.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(results.length-1,sel+1);renderSug();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);renderSug();e.preventDefault()}else if(e.key==='Escape'){results=[];sugEl.innerHTML='';qEl.blur()}});
+$('#find').addEventListener('submit',e=>{e.preventDefault();pick(sel)});
+qEl.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==qEl){results=[];sugEl.innerHTML=''}},200));
+
+// ---------- minimap ----------
+const mm=$('#mini'), mx=mm.getContext('2d');
+const MZ=1.1; // px per metre
+function drawMini(){
+  const W=mm.width; mx.save(); mx.clearRect(0,0,W,W);
+  mx.beginPath(); mx.arc(W/2,W/2,W/2,0,7); mx.clip();
+  mx.fillStyle=K.minicarte.fond; mx.fillRect(0,0,W,W);
+  mx.translate(W/2,W/2); mx.rotate(Math.PI+st.h); mx.scale(MZ,MZ); mx.translate(-st.x,-st.z);
+  const rad=W/2/MZ+20, c=Math.ceil(rad/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC);
+  const seen=new Set(); mx.lineCap=mx.lineJoin='round';
+  const segs=[];
+  for(let a=i-c;a<=i+c;a++)for(let b=j-c;b<=j+c;b++){const l=sgrid.get(gkey(a,b));if(!l)continue;for(let k=0;k<l.length;k+=2){const key=l[k]*4096+l[k+1];if(seen.has(key))continue;seen.add(key);segs.push(l[k],l[k+1])}}
+  for(const pass of [0,1]){
+    for(let k=0;k<segs.length;k+=2){const r=roads[segs[k]],s=segs[k+1],p=r.pts;
+      mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3,r.w*1.3)+(pass?0:2.5);
+      mx.beginPath();mx.moveTo(p[s],p[s+1]);mx.lineTo(p[s+2],p[s+3]);mx.stroke()}
+  }
+  if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6,0,7);mx.fill()}
+  mx.restore();
+  mx.fillStyle=K.interface.accent; mx.strokeStyle='#fff'; mx.lineWidth=3;
+  mx.beginPath(); mx.moveTo(W/2,W/2-14); mx.lineTo(W/2+10,W/2+10); mx.lineTo(W/2,W/2+5); mx.lineTo(W/2-10,W/2+10); mx.closePath(); mx.fill(); mx.stroke();
+}
+
+// ---------- start ----------
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize); resize();
+spawn();
+{ // load the first tiles before showing the city
+  const first=wantTiles(st.x,st.z,600);
+  let done=0;
+  await Promise.all(first.map(t=>fetchTile(t).then(B=>{loaded.set(t.k,buildTile(t.i,t.j,B));done++;bar.style.width=(70+done/first.length*30)+'%'})));
+}
+const spEl=$('#speed'), stEl=$('#street'); let lastName='', lastCom='', frame=0, com='Bruxelles';
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
+  updateCam(dt);
+  if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
+  renderer.render(scene,camera);
+  frame++;
+  if(frame%20===0)pump();
+  if(frame%2===0)buildOne();
+  if(frame%3===0){
+    drawMini();
+    spEl.innerHTML=Math.round(Math.abs(st.v)*3.6)+' <small>km/h'+(st===heS?' · '+Math.round(st.y)+' m':'')+'</small>';
+    if(frame%30===0)com=communeAt(st.x,st.z);
+    const nr=nearestRoad(st.x,st.z,r=>r.n>=0);
+    const name=nr&&nr.dist<18?R.names[nr.r.n]:lastName;
+    if(name!==lastName||com!==lastCom){lastName=name;lastCom=com;stEl.textContent='';stEl.append(name||'…');const s=document.createElement('small');s.textContent=com;stEl.append(s)}
+  }
+  requestAnimationFrame(loop);
+}
+$('#load').remove();
+pump();
+requestAnimationFrame(loop);
+}
