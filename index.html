@@ -59,7 +59,12 @@ canvas#gl{display:block;width:100%;height:100%}
 body.flying #hbtn{background:var(--accent);color:#fff}
 #help .fly{display:none}body.flying #help .fly{display:inline}
 #tv{right:16px;bottom:112px!important}body:not(.flying) #tv{display:none!important}
-@media(max-width:600px){#hbtn{top:184px}}
+#mbtn{position:fixed;right:16px;top:288px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
+#mbtn.on{background:var(--accent);color:#fff}
+#chrono{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#f2c230;color:var(--ink);padding:6px 16px;border-radius:20px;font-weight:800;font-size:18px;box-shadow:0 2px 10px #0004;display:none;z-index:6;white-space:nowrap}
+#chrono.on{display:block}#chrono.urgent{background:var(--accent);color:#fff;animation:clign .5s steps(2) infinite}
+@media(max-width:900px){#chrono{top:112px}}
+@media(max-width:600px){#hbtn{top:184px}#mbtn{top:224px}}
 #credit{position:fixed;right:16px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000a}#credit a{color:#fff}#credit select{font:inherit;font-size:11px;border:0;border-radius:4px;padding:1px 4px}
 .tc{position:fixed;bottom:24px;display:none;gap:12px}
 .tc button{width:72px;height:72px;border-radius:50%;border:0;background:#ffffffcc;font-size:28px;color:var(--ink);box-shadow:0 2px 10px #0003;touch-action:none}
@@ -73,7 +78,7 @@ body.touch .tc{display:flex}body.touch #help{display:none}body.touch #hud{bottom
 <body>
 <div id="load"><div><h1>Ketje <span>Rider</span></h1><p id="lt">Chargement de la ville…</p><div id="bar"><i></i></div></div></div>
 <canvas id="gl"></canvas>
-<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>R</b> départ<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span></div>
+<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>R</b> départ · <b>M</b> livraison de frites<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span></div>
 <div id="hud"><div id="score">0 <small>pts</small></div><div id="speed">0 <small>km/h</small></div><div id="street">…<small>Bruxelles</small></div></div>
 <form id="find" autocomplete="off"><input id="q" type="search" placeholder="Adresse ou monument… ex. Atomium, Rue Royale 12" aria-label="Adresse"><div id="sug"></div></form>
 <canvas id="mini" width="360" height="360"></canvas>
@@ -86,7 +91,9 @@ body.touch .tc{display:flex}body.touch #help{display:none}body.touch #hud{bottom
 <div class="tc" id="tr"><button data-k="down">▼</button><button data-k="up">▲</button></div>
 <div class="tc" id="tv"><button data-k="sink">⇩</button><button data-k="rise">⇧</button></div>
 <button id="hbtn" type="button">🚁 Hélicoptère</button>
-<div id="credit"><label>Skin <select id="skin" aria-label="Skin"></select></label> · <a href="https://github.com/oldl/ketje-rider">Code source</a> · Données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps, adresses Région de Bruxelles-Capitale (CC-BY 4.0)</div>
+<button id="mbtn" type="button" title="Mission « Les frites refroidissent » (touche M)">🍟 Livraison</button>
+<div id="chrono" role="timer"></div>
+<div id="credit"><label>Skin <select id="skin" aria-label="Skin"></select></label> · <a href="https://github.com/oldl/ketje-rider">Code source</a> · Données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps, adresses Région de Bruxelles-Capitale (CC-BY 4.0), chantiers Bruxelles Mobilité (CC0)</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module" src="src/main.js"></script>
 </body>
