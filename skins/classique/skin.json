@@ -36,6 +36,29 @@
     "reflet": "#6b7785"
   },
 
+  "facades": {
+    "actif": true,
+    "teinte": "#ffffff",
+    "pierre": "#ece5d6",
+    "cadre": "#efeae0",
+    "vitre": "#3d4752",
+    "reflet": "#65717e",
+    "fer": "#2c3e35",
+    "accent": "#c9a24a",
+    "bois": "#4a3326",
+    "styles": {
+      "neoclassique": ["#efe9dc", "#e6dac2", "#dcd8d0", "#e9e1cf"],
+      "eclectique": ["#9c4a35", "#82473a", "#b0603f", "#e1d3b8"],
+      "artnouveau": ["#e8dcc2", "#d9b98a", "#c98f5e"],
+      "artdeco": ["#e5dcc6", "#cfc2a6", "#a0623f"],
+      "moderniste": ["#f0efea", "#dcdcd6", "#cdb27d"],
+      "beauxarts": ["#ebe4d3", "#e2d8c2"],
+      "neoflamand": ["#8b3a2a", "#9e4a32"],
+      "beton": ["#a8a8a2", "#b9b4aa", "#c9b9a6"],
+      "pittoresque": ["#f1ece0", "#e9e2d0"]
+    }
+  },
+
   "palettes": {
     "gp": ["#4a3f33", "#6b5638", "#c7a457", "#3c3a37", "#8a6d3f", "#5b4a36"],
     "royal": ["#ece6d6", "#e6dfcc"]

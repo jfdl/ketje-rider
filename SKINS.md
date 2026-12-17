@@ -38,6 +38,9 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `routes.nidDePoule`, `routes.nidDePouleRebouche` | nids de poule, et couleur d'un nid déjà pris (comme rebouché) |
 | `batiments.murs` | liste de couleurs de façades, tirées au hasard pour chaque bâtiment |
 | `batiments.toits` | liste de couleurs de toits plats |
+| `facades.styles.<style>` | couleurs de façade (une variante tirée au hasard) pour les bâtiments repris à l'Inventaire du patrimoine d'urban.brussels. Styles : `neoclassique`, `eclectique`, `artnouveau`, `artdeco`, `moderniste`, `beauxarts`, `neoflamand`, `beton`, `pittoresque` |
+| `facades.pierre`, `cadre`, `vitre`, `reflet`, `fer`, `accent`, `bois` | détails dessinés sur ces façades : pierre blanche, châssis, vitres, ferronneries, sgraffites Art nouveau, colombages |
+| `facades.teinte` | assombrit ou colore toutes ces façades (ex. la nuit) ; `facades.actif: false` les désactive |
 | `batiments.toitsTuiles` | couleur des toits des petites maisons (moins de 9 m) |
 | `fenetres.image` | image PNG/JPG d'une travée de façade, dans le dossier du skin (voir plus bas). `null` = fenêtre dessinée avec les couleurs suivantes |
 | `fenetres.mur`, `socle`, `cadre`, `vitre`, `reflet` | couleurs de la fenêtre dessinée |
