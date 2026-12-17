@@ -5,13 +5,23 @@ import * as THREE from 'three';
 const $=s=>document.querySelector(s);
 const bar=$('#bar i'), lt=$('#lt'), busy=$('#busy');
 
-async function getJSON(url, onBytes){
-  const r=await fetch(url); if(!r.ok)throw new Error(url+' '+r.status);
-  if(!onBytes)return r.json();
-  const rd=r.body.getReader(); const parts=[]; let n=0;
-  for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); n+=value.length; onBytes(n);}
-  const buf=new Uint8Array(n); let o=0; for(const p of parts){buf.set(p,o);o+=p.length}
-  return JSON.parse(new TextDecoder().decode(buf));
+// Réessaie si la connexion est coupée (petit serveur local, réseau mobile…) ; une 404 échoue tout de suite.
+async function getJSON(url, onBytes, tries=4){
+  for(let a=1;;a++){
+    try{
+      const r=await fetch(url);
+      if(!r.ok){const e=new Error(url+' '+r.status);e.fatal=r.status<500;throw e}
+      if(!onBytes)return await r.json();
+      const rd=r.body.getReader(); const parts=[]; let n=0;
+      for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); n+=value.length; onBytes(n);}
+      const buf=new Uint8Array(n); let o=0; for(const p of parts){buf.set(p,o);o+=p.length}
+      return JSON.parse(new TextDecoder().decode(buf));
+    }catch(e){
+      if(e.fatal||a>=tries)throw e;
+      console.warn('Nouvel essai',a,url,e.message);
+      await new Promise(r=>setTimeout(r,300*a));
+    }
+  }
 }
 
 // ---------- skins ----------
@@ -519,7 +529,8 @@ spawn();
 { // load the first tiles before showing the city
   const first=wantTiles(st.x,st.z,600);
   let done=0;
-  await Promise.all(first.map(t=>fetchTile(t).then(B=>{loaded.set(t.k,buildTile(t.i,t.j,B));done++;bar.style.width=(70+done/first.length*30)+'%'})));
+  // une tuile qui échoue malgré les essais ne bloque pas le démarrage : pump() la redemandera en jeu
+  await Promise.all(first.map(t=>fetchTile(t).then(B=>{loaded.set(t.k,buildTile(t.i,t.j,B))}).catch(e=>console.warn('Tuile',t.i,t.j,e)).finally(()=>{done++;bar.style.width=(70+done/first.length*30)+'%'})));
 }
 const spEl=$('#speed'), stEl=$('#street'); let lastName='', lastCom='', frame=0, com='Bruxelles';
 let last=performance.now();
