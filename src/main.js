@@ -619,6 +619,39 @@ function stepParechoc(dt,choc){
   p.piv.rotation.z=-p.a;
 }
 
+// ---------- phare arrière qui pend par les fils ----------
+// Passé K.phare.points, le feu arrière droit se décroche : il pend au bout de ses fils (pendule)
+// et se balance avec les accélérations, les virages et les nids de poule. Il reste allumé.
+const PHA=K.phare;
+const phare=(()=>{
+  const m=car.children.find(o=>o.isMesh&&o.position.z<-2&&o.position.x>0.5&&Math.abs(o.position.y-0.76)<0.01); if(!m)return null;
+  return {m,piv:null,L:0.3,th:0,thw:0,ph:0,phw:0,v0:0,h0:0,casse:false};
+})();
+function decrochePhare(p){
+  const {m}=p, y=m.position.y, x=m.position.x;
+  const trou=new THREE.Mesh(new THREE.BoxGeometry(.33,.1,.03),new THREE.MeshBasicMaterial({color:'#050505'})); trou.position.copy(m.position); car.add(trou);
+  p.piv=new THREE.Group(); p.piv.position.set(x,y-0.02,-2.2); car.add(p.piv);
+  car.remove(m); m.position.set(0,-p.L,0); p.piv.add(m);
+  const fil=new THREE.MeshBasicMaterial({color:'#111'});
+  for(const dx of [-.06,.06]){const f=new THREE.Mesh(new THREE.BoxGeometry(.012,p.L,.012),fil);f.position.set(dx,-p.L/2+0.03,0);p.piv.add(f)}
+  p.thw=3; p.phw=2;
+}
+function stepPhare(dt,choc){
+  const p=phare; if(!p)return;
+  if(PHA&&!p.casse&&score>=PHA.points){p.casse=true;decrochePhare(p);setTimeout(()=>popup(PHA.message,3000),700)}
+  if(!p.casse){p.v0=st.v;p.h0=st.h;return}
+  const acc=(st.v-p.v0)/Math.max(dt,1e-3), lat=st.v*(st.h-p.h0)/Math.max(dt,1e-3); p.v0=st.v; p.h0=st.h;
+  const g=9.8/p.L, n=Math.abs(st.v)*0.25;
+  if(choc){p.thw+=2+Math.random()*3;p.phw+=(Math.random()-.5)*8}
+  p.thw+=(-g*Math.sin(p.th)+acc/p.L*Math.cos(p.th)*0.5+(Math.random()-.5)*n)*dt;   // avant / arrière
+  p.phw+=(-g*Math.sin(p.ph)-lat/p.L*Math.cos(p.ph)*0.5+(Math.random()-.5)*n)*dt;   // gauche / droite (virages)
+  const k=Math.exp(-1.2*dt); p.thw*=k; p.phw*=k; p.th+=p.thw*dt; p.ph+=p.phw*dt;
+  if(p.th<0){p.th=0;p.thw=-p.thw*0.4}            // cogne contre la carrosserie
+  if(p.th>1.3){p.th=1.3;p.thw=-p.thw*0.4}
+  p.ph=Math.max(-1,Math.min(1,p.ph));
+  p.piv.rotation.set(p.th,0,p.ph);
+}
+
 // ---------- félicitations par paliers ----------
 // Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
 const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
@@ -686,7 +719,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); coffre.choc=false;
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false;
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);
