@@ -22,6 +22,8 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
 
+Qualité d'image : menu « Image » en bas de l'écran (`auto`, `haute`, `normale`, `basse`), ou dans l'adresse avec `?qualite=basse`. En `auto`, le jeu démarre en haute qualité sur ordinateur et baisse tout seul la résolution si l'image rame.
+
 ## Créer un skin
 
 Tout l'habillage du jeu (couleurs du ciel, des façades, des routes, de la voiture, textures des fenêtres, modèles 3D des monuments)
