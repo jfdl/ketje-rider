@@ -63,6 +63,7 @@ three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
 | `index.html` | page, interface (HUD, recherche, mini-carte), styles |
 | `src/main.js` | moteur : chargement des tuiles, routes, bâtiments, physique voiture/hélico, caméra, recherche d'adresse |
 | `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
+| `decouvrir/` | page de présentation du jeu (statique, sans dépendance) : https://oldl.github.io/ketje-rider/decouvrir/ |
 | `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |
 | `data/t/{i}_{j}.json` | bâtiments par tuile de 1 km (chargées autour du joueur) |
 | `data/g/{i}_{j}.json` | parcs, forêts, terrains, eau et arbres par tuile |
