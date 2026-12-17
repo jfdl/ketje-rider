@@ -35,6 +35,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `lumiere.soleil`, `lumiere.soleilIntensite` | couleur et force du soleil (qui fait les ombres) |
 | `lumiere.exposition` | luminosité générale de l'image |
 | `routes.trottoir`, `routes.pieton`, `routes.chaussee`, `routes.marquage` | trottoirs, rues piétonnes, asphalte, lignes blanches |
+| `routes.nidDePoule`, `routes.nidDePouleRebouche` | nids de poule, et couleur d'un nid déjà pris (comme rebouché) |
 | `batiments.murs` | liste de couleurs de façades, tirées au hasard pour chaque bâtiment |
 | `batiments.toits` | liste de couleurs de toits plats |
 | `batiments.toitsTuiles` | couleur des toits des petites maisons (moins de 9 m) |
@@ -46,7 +47,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
 | `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
-| `minicarte.fond`, `bordure`, `route`, `pieton`, `texte` | la mini-carte (`texte` : nom de la commune et repère N) |
+| `minicarte.fond`, `bordure`, `route`, `pieton`, `texte`, `nid` | la mini-carte (`texte` : nom de la commune et repère N ; `nid` : nids de poule pas encore pris) |
 | `monuments` | nom du fichier JS des modèles de monuments dans le dossier du skin (voir §4) |
 | `monumentsEnPlus` | liste de monuments à ajouter à la carte (voir §5) |
 

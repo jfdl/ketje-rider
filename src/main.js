@@ -486,6 +486,54 @@ qEl.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(results.
 $('#find').addEventListener('submit',e=>{e.preventDefault();pick(sel)});
 qEl.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==qEl){results=[];sugEl.innerHTML=''}},200));
 
+// ---------- nids de poule ----------
+// Générés au hasard mais toujours aux mêmes endroits (graine = tronçon de rue), seulement autour du joueur.
+// Rouler dessus en voiture rapporte des points ; un nid déjà « pris » ne rapporte plus rien.
+const NID={densite:1/45, pts:10, rayon:160, max:1500};
+const nidHit=new Set(); let nids=[], nidSegs=new Set(), nidCx=1e9, nidCz=1e9, score=0, nbNids=0, nidT=0;
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nidGeo=(()=>{ // disque irrégulier, centre plus sombre
+  const r=rng(42), N=14, pos=[0,0,0], col=[.55,.55,.55], idx=[];
+  for(let k=0;k<N;k++){const a=k/N*Math.PI*2, d=.75+r()*.35; pos.push(Math.cos(a)*d,0,Math.sin(a)*d); col.push(1,1,1); idx.push(0,1+(k+1)%N,1+k)}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g})();
+const nidMat=flatMat('#ffffff',5); nidMat.vertexColors=true;
+const nidMesh=new THREE.InstancedMesh(nidGeo,nidMat,NID.max); nidMesh.count=0; nidMesh.receiveShadow=true; nidMesh.renderOrder=5; nidMesh.frustumCulled=false; scene.add(nidMesh);
+const NID_PRIS=new THREE.Color(K.routes.nidDePouleRebouche), NID_OK=new THREE.Color(K.routes.nidDePoule);
+function nidsFor(ri,i){ // nids d'un tronçon (route ri, point i)
+  const r=roads[ri], p=r.pts, ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3], L=Math.hypot(bx-ax,bz-az); if(L<2)return [];
+  const g=rng(ri*7919+i*131+1), n=Math.floor(L*NID.densite+g()), out=[], ux=(bx-ax)/L, uz=(bz-az)/L, lat=Math.max(0,r.w/2-0.9);
+  for(let k=0;k<n;k++){const t=g()*L, o=(g()*2-1)*lat, rad=.45+g()*.6;
+    out.push({id:ri+':'+i+':'+k, x:ax+ux*t-uz*o, z:az+uz*t+ux*o, r:rad, sx:rad*(.8+g()*.4), sz:rad*(.8+g()*.4), a:g()*6.28})}
+  return out;
+}
+const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _v=new THREE.Vector3(), _s=new THREE.Vector3(), _e=new THREE.Euler();
+function refreshNids(){ // recalcule la liste quand le joueur s'est assez déplacé
+  if(Math.hypot(st.x-nidCx,st.z-nidCz)<40)return; nidCx=st.x; nidCz=st.z;
+  const c=Math.ceil(NID.rayon/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC), segs=new Set(); nids=[];
+  for(let a=i-c;a<=i+c;a++)for(let b=j-c;b<=j+c;b++){const l=sgrid.get(gkey(a,b));if(!l)continue;
+    for(let k=0;k<l.length;k+=2){const ri=l[k],pi=l[k+1],key=ri*4096+pi; if(segs.has(key)||roads[ri].c===PED)continue; segs.add(key);
+      for(const h of nidsFor(ri,pi))if(nids.length<NID.max&&Math.hypot(h.x-st.x,h.z-st.z)<NID.rayon+30)nids.push(h)}}
+  nids.forEach((h,k)=>{_m.compose(_v.set(h.x,0.09,h.z),_q.setFromEuler(_e.set(0,h.a,0)),_s.set(h.sx,1,h.sz));nidMesh.setMatrixAt(k,_m);nidMesh.setColorAt(k,nidHit.has(h.id)?NID_PRIS:NID_OK)});
+  nidMesh.count=nids.length; nidMesh.instanceMatrix.needsUpdate=true; if(nidMesh.instanceColor)nidMesh.instanceColor.needsUpdate=true;
+}
+const scoreEl=$('#score'), popEl=$('#pop');
+function showScore(){scoreEl.innerHTML=score+' <small>pts · '+nbNids+' nid'+(nbNids>1?'s':'')+' de poule</small>'}
+function popup(txt){const d=document.createElement('div');d.textContent=txt;popEl.append(d);setTimeout(()=>d.remove(),1100)}
+function stepNids(dt){
+  refreshNids();
+  if(st===carS&&Math.abs(st.v)>1.5)nids.forEach((h,k)=>{
+    if(nidHit.has(h.id)||Math.hypot(h.x-st.x,h.z-st.z)>h.r+1.0)return;
+    nidHit.add(h.id); score+=NID.pts; nbNids++; showScore(); popup('+'+NID.pts+' 🕳️');
+    nidMesh.setColorAt(k,NID_PRIS); nidMesh.instanceColor.needsUpdate=true;
+    nidT=0.35; st.v*=0.9; // secousse et petite perte de vitesse
+  });
+  // secousse de la voiture (après step(), qui remet la position à plat)
+  if(nidT>0){nidT=Math.max(0,nidT-dt); const k=nidT/0.35, w=Math.sin(nidT*60)*k;
+    car.position.y=-0.12*k+0.06*w; car.rotation.x=0.05*w; car.rotation.z=0.04*Math.cos(nidT*47)*k}
+  else if(st===carS){car.rotation.x=car.rotation.z=0}
+}
+showScore();
+
 // ---------- minimap ----------
 const mm=$('#mini'), mx=mm.getContext('2d');
 const MZ0=1.1, MZMIN=0.3; let MZ=MZ0; // px per metre, dézoome avec la vitesse et l'altitude
@@ -507,6 +555,7 @@ function drawMini(com){
       mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3*px1,r.w*1.3)+(pass?0:2.5*px1);
       mx.beginPath();mx.moveTo(p[s],p[s+1]);mx.lineTo(p[s+2],p[s+3]);mx.stroke()}
   }
+  mx.fillStyle=K.minicarte.nid; for(const h of nids)if(!nidHit.has(h.id)){mx.beginPath();mx.arc(h.x,h.z,Math.max(h.r,2.5*px1),0,7);mx.fill()}
   if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6*px1,0,7);mx.fill()}
   mx.restore();
   // flèche du joueur : la carte reste fixe, c'est la flèche qui tourne (avant = sin h, cos h)
@@ -537,6 +586,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
+  stepNids(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);

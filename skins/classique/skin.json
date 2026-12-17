@@ -16,7 +16,9 @@
     "trottoir": "#d8d2c6",
     "pieton": "#8c8174",
     "chaussee": "#4d4e53",
-    "marquage": "#f2f0e8"
+    "marquage": "#f2f0e8",
+    "nidDePoule": "#1c1a19",
+    "nidDePouleRebouche": "#8a8379"
   },
 
   "batiments": {
@@ -75,7 +77,8 @@
     "bordure": "#9b927f",
     "route": "#ffffff",
     "pieton": "#efe6d4",
-    "texte": "#14181f"
+    "texte": "#14181f",
+    "nid": "#5a4632"
   },
 
   "monuments": "monuments.js",
