@@ -91,6 +91,11 @@
     "message": "Allei ! Le pare-chocs arrière se fait la malle…"
   },
 
+  "phare": {
+    "points": 300,
+    "message": "Potverdekke ! Le phare arrière ne tient plus que par les fils…"
+  },
+
   "felicitations": {
     "paliers": [
       { "points": 10,   "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !" },
