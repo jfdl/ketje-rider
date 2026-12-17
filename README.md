@@ -3,7 +3,9 @@
 Pilote un hélico dans les **19 communes de Bruxelles**, en 3D, directement dans le navigateur.
 Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, Grand-Place, Cinquantenaire, Basilique de Koekelberg, Palais de Justice… a skinner
 
-**▶ Jouer : https://oldl.github.io/ketje-rider/**
+**▶ Jouer : https://jfdl.github.io/ketje-rider/**
+
+Fork de [oldl/ketje-rider](https://github.com/oldl/ketje-rider), avec en plus : nids de poule à points, mini-carte nord en haut, félicitations bruxelloises, voiture qui se déglingue et la cabine de Claudy place Poelaert.
 
 ![L'hélicoptère devant l'Atomium](docs/helico-atomium.png)
 
@@ -48,7 +50,7 @@ Pour essayer un skin : `?skin=nuit` à la fin de l'adresse, ou le menu « Skin �
 Le jeu est un site statique, sans compilation. Il faut juste un petit serveur web (les navigateurs bloquent `fetch` en `file://`) :
 
 ```bash
-git clone https://github.com/oldl/ketje-rider
+git clone https://github.com/jfdl/ketje-rider
 cd ketje-rider
 python3 -m http.server 8000
 # puis ouvrir http://localhost:8000
