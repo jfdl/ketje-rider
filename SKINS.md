@@ -46,7 +46,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
 | `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
-| `minicarte.fond`, `bordure`, `route`, `pieton` | la mini-carte |
+| `minicarte.fond`, `bordure`, `route`, `pieton`, `texte` | la mini-carte (`texte` : nom de la commune et repère N) |
 | `monuments` | nom du fichier JS des modèles de monuments dans le dossier du skin (voir §4) |
 | `monumentsEnPlus` | liste de monuments à ajouter à la carte (voir §5) |
 

@@ -74,7 +74,8 @@
     "fond": "#d9d3c5",
     "bordure": "#9b927f",
     "route": "#ffffff",
-    "pieton": "#efe6d4"
+    "pieton": "#efe6d4",
+    "texte": "#14181f"
   },
 
   "monuments": "monuments.js",

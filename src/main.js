@@ -478,25 +478,38 @@ qEl.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==qEl)
 
 // ---------- minimap ----------
 const mm=$('#mini'), mx=mm.getContext('2d');
-const MZ=1.1; // px per metre
-function drawMini(){
+const MZ0=1.1, MZMIN=0.3; let MZ=MZ0; // px per metre, dézoome avec la vitesse et l'altitude
+function drawMini(com){
   const W=mm.width; mx.save(); mx.clearRect(0,0,W,W);
+  // zoom cible : plus on va vite (ou plus on vole haut), plus on voit loin ; lissé pour éviter les à-coups
+  const want=Math.max(MZMIN,MZ0/(1+Math.abs(st.v)/20+(st===heS?Math.max(0,st.y)/120:0)));
+  MZ+=(want-MZ)*0.08;
   mx.beginPath(); mx.arc(W/2,W/2,W/2,0,7); mx.clip();
   mx.fillStyle=K.minicarte.fond; mx.fillRect(0,0,W,W);
-  mx.translate(W/2,W/2); mx.rotate(Math.PI+st.h); mx.scale(MZ,MZ); mx.translate(-st.x,-st.z);
-  const rad=W/2/MZ+20, c=Math.ceil(rad/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC);
+  mx.translate(W/2,W/2); mx.scale(MZ,MZ); mx.translate(-st.x,-st.z); // nord en haut
+  const rad=W/2/MZ*Math.SQRT2+20, c=Math.ceil(rad/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC);
   const seen=new Set(); mx.lineCap=mx.lineJoin='round';
   const segs=[];
   for(let a=i-c;a<=i+c;a++)for(let b=j-c;b<=j+c;b++){const l=sgrid.get(gkey(a,b));if(!l)continue;for(let k=0;k<l.length;k+=2){const key=l[k]*4096+l[k+1];if(seen.has(key))continue;seen.add(key);segs.push(l[k],l[k+1])}}
+  const px1=1/MZ; // 1 pixel écran en mètres : garde les routes lisibles quand on dézoome
   for(const pass of [0,1]){
     for(let k=0;k<segs.length;k+=2){const r=roads[segs[k]],s=segs[k+1],p=r.pts;
-      mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3,r.w*1.3)+(pass?0:2.5);
+      mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3*px1,r.w*1.3)+(pass?0:2.5*px1);
       mx.beginPath();mx.moveTo(p[s],p[s+1]);mx.lineTo(p[s+2],p[s+3]);mx.stroke()}
   }
-  if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6,0,7);mx.fill()}
+  if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6*px1,0,7);mx.fill()}
   mx.restore();
+  // flèche du joueur : la carte reste fixe, c'est la flèche qui tourne (avant = sin h, cos h)
+  mx.save(); mx.translate(W/2,W/2); mx.rotate(Math.PI-st.h);
   mx.fillStyle=K.interface.accent; mx.strokeStyle='#fff'; mx.lineWidth=3;
-  mx.beginPath(); mx.moveTo(W/2,W/2-14); mx.lineTo(W/2+10,W/2+10); mx.lineTo(W/2,W/2+5); mx.lineTo(W/2-10,W/2+10); mx.closePath(); mx.fill(); mx.stroke();
+  mx.beginPath(); mx.moveTo(0,-14); mx.lineTo(10,10); mx.lineTo(0,5); mx.lineTo(-10,10); mx.closePath(); mx.fill(); mx.stroke();
+  mx.restore();
+  // repère nord et nom de la commune
+  mx.font='bold 22px "Helvetica Neue",Arial,sans-serif'; mx.textAlign='center'; mx.textBaseline='middle';
+  mx.lineWidth=5; mx.strokeStyle=K.minicarte.fond; mx.fillStyle=K.minicarte.texte;
+  mx.strokeText('N',W/2,22); mx.fillText('N',W/2,22);
+  if(com){let f=26;do{mx.font=`bold ${f}px "Helvetica Neue",Arial,sans-serif`;f-=2}while(f>14&&mx.measureText(com).width>W*0.7);
+    mx.strokeText(com,W/2,W-44); mx.fillText(com,W/2,W-44)}
 }
 
 // ---------- start ----------
@@ -520,7 +533,7 @@ function loop(now){
   if(frame%20===0)pump();
   if(frame%2===0)buildOne();
   if(frame%3===0){
-    drawMini();
+    drawMini(com);
     spEl.innerHTML=Math.round(Math.abs(st.v)*3.6)+' <small>km/h'+(st===heS?' · '+Math.round(st.y)+' m':'')+'</small>';
     if(frame%30===0)com=communeAt(st.x,st.z);
     const nr=nearestRoad(st.x,st.z,r=>r.n>=0);
