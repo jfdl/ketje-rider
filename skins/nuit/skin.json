@@ -62,6 +62,7 @@
     "fond": "#2a2d36",
     "bordure": "#111",
     "route": "#6f7685",
-    "pieton": "#4b4f5c"
+    "pieton": "#4b4f5c",
+    "texte": "#f3efe6"
   }
 }
