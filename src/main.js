@@ -43,6 +43,7 @@ async function loadSkin(){
 }
 const R=await getJSON('data/world.json',n=>{bar.style.width=Math.min(70,n/2.25e6*70)+'%';lt.textContent='Chargement des rues… '+(n/1e6).toFixed(1)+' Mo'});
 Object.assign(R,await getJSON('data/monuments.json'));
+const FRITS=await getJSON('data/fritkots.json').catch(()=>[]); // [[nom,x,z]] depuis OpenStreetMap (tools/fetch_fritkots.py)
 // ---------- skin ----------
 const {skin:K,builders:BUILD,name:SKIN}=await loadSkin();
 if(K.monumentsEnPlus)R.landmarks=[...R.landmarks,...K.monumentsEnPlus];
@@ -479,7 +480,10 @@ function renderSug(){sugEl.innerHTML='';results.forEach((r,i)=>{const b=document
   const msg=!streets&&qEl.value.trim()?'Chargement des adresses…':qEl.value.trim().length>2&&!results.length?'Aucune adresse trouvée':'';
   if(msg){const b=document.createElement('button');b.type='button';b.disabled=true;b.textContent=msg;sugEl.append(b)}}
 const MON=(R.landmarks||[]).map(L=>({label:L.name,sub:'Monument',x:L.x,z:L.z}));
-function update(){const q=norm(qEl.value);results=q?[...MON.filter(m=>norm(m.label).includes(q)),...search(qEl.value)].slice(0,8):MON;sel=0;renderSug()}
+const FRK=FRITS.map(([n,x,z])=>({label:n||'Fritkot',sub:'Fritkot',x,z})); // « fritkot » dans la recherche : les plus proches d'abord
+function update(){const q=norm(qEl.value);
+  const fr=q?FRK.filter(f=>norm(f.label+' fritkot friterie frituur').includes(q)).sort((a,b)=>Math.hypot(a.x-st.x,a.z-st.z)-Math.hypot(b.x-st.x,b.z-st.z)):[];
+  results=q?[...MON.filter(m=>norm(m.label).includes(q)),...fr,...search(qEl.value)].slice(0,8):MON;sel=0;renderSug()}
 function pick(i){const r=results[i];if(!r)return;goTo(r.x,r.z);qEl.value=r.label;results=[];sugEl.innerHTML='';qEl.blur()}
 qEl.addEventListener('focus',()=>{loadAddresses();update()});
 qEl.addEventListener('input',update);
@@ -592,7 +596,7 @@ const coffre=(()=>{
 })();
 function stepCoffre(dt,choc){
   const c=coffre;
-  if(COF&&!c.casse&&score>=COF.points){c.casse=true;setTimeout(()=>popup(COF.message,3000),700);c.w=5}
+  if(COF&&!c.casse&&score>=(c.seuil??COF.points)){c.casse=true;setTimeout(()=>popup(COF.message,3000),700);c.w=5}
   if(!c.casse){c.v0=st.v;return}
   const acc=(st.v-c.v0)/Math.max(dt,1e-3); c.v0=st.v;           // décélération = le couvercle part vers l'avant et s'ouvre
   if(choc)c.w+=4+Math.random()*3;                                 // nid de poule : gros coup
@@ -617,7 +621,7 @@ const parechoc=(()=>{
 })();
 function stepParechoc(dt,choc){
   const p=parechoc; if(!p)return;
-  if(PAR&&!p.casse&&score>=PAR.points){p.casse=true;p.cible=0.06;p.w=2;setTimeout(()=>popup(PAR.message,3000),700)}
+  if(PAR&&!p.casse&&score>=(p.seuil??PAR.points)){p.casse=true;p.cible=0.06;p.w=2;setTimeout(()=>popup(PAR.message,3000),700)}
   if(!p.casse)return;
   if(choc){p.cible=Math.min(0.19,p.cible+0.025);p.w+=1.5+Math.random()*1.5}  // chaque trou l'arrache un peu plus
   p.w+=((p.cible-p.a)*60+(Math.random()-.5)*Math.abs(st.v)*1.5)*dt;           // ressort mou + vibrations
@@ -637,7 +641,7 @@ const phare=(()=>{
 })();
 function decrochePhare(p){
   const {m}=p, y=m.position.y, x=m.position.x;
-  const trou=new THREE.Mesh(new THREE.BoxGeometry(.33,.1,.03),new THREE.MeshBasicMaterial({color:'#050505'})); trou.position.copy(m.position); car.add(trou);
+  const trou=new THREE.Mesh(new THREE.BoxGeometry(.33,.1,.03),new THREE.MeshBasicMaterial({color:'#050505'})); trou.position.copy(m.position); car.add(trou); p.trou=trou; p.pos0=m.position.clone();
   p.piv=new THREE.Group(); p.piv.position.set(x,y-0.02,-2.2); car.add(p.piv);
   car.remove(m); m.position.set(0,-p.L,0); p.piv.add(m);
   const fil=new THREE.MeshBasicMaterial({color:'#111'});
@@ -646,7 +650,7 @@ function decrochePhare(p){
 }
 function stepPhare(dt,choc){
   const p=phare; if(!p)return;
-  if(PHA&&!p.casse&&score>=PHA.points){p.casse=true;decrochePhare(p);setTimeout(()=>popup(PHA.message,3000),700)}
+  if(PHA&&!p.casse&&score>=(p.seuil??PHA.points)){p.casse=true;decrochePhare(p);setTimeout(()=>popup(PHA.message,3000),700)}
   if(!p.casse){p.v0=st.v;p.h0=st.h;return}
   const acc=(st.v-p.v0)/Math.max(dt,1e-3), lat=st.v*(st.h-p.h0)/Math.max(dt,1e-3); p.v0=st.v; p.h0=st.h;
   const g=9.8/p.L, n=Math.abs(st.v)*0.25;
@@ -786,6 +790,61 @@ function stepCasseHeli(dt){
   }
 }
 
+// ---------- fritkots : les baraques à frites réparent la voiture ----------
+// Positions réelles (OpenStreetMap, data/fritkots.json). S'arrêter devant une baraque en voiture répare
+// une pièce cassée (la dernière cassée d'abord) ; chaque fritkot ne répare qu'une fois.
+// La pièce réparée retient de nouveau autant de points que la première fois avant de lâcher.
+const FK=K.fritkot;
+const fritkots=(()=>{
+  if(!FK||!FRITS.length)return [];
+  const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
+  const enseigne=tex(512,96,(g,w,h)=>{g.fillStyle=FK.enseigne;g.fillRect(0,0,w,h);g.fillStyle=FK.texte;g.font='bold 72px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(FK.etiquette.toUpperCase(),w/2,h/2+4)});
+  const store=tex(128,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#fff':FK.auvent;g.fillRect(i*16,0,16,h)}});
+  const L=c=>new THREE.MeshLambertMaterial({color:c});
+  const t=new THREE.Group(), m=(geo,mat,x,y,z,rx=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;t.add(o);return o};
+  m(new THREE.BoxGeometry(3.4,2.7,2.6),L(FK.murs),0,1.35,0);
+  m(new THREE.BoxGeometry(2.6,1.0,0.05),L('#1d2229'),0,1.55,1.31);                       // guichet
+  m(new THREE.BoxGeometry(2.9,0.12,0.5),L('#b9b2a4'),0,1.0,1.5);                          // comptoir
+  m(new THREE.BoxGeometry(3.5,0.05,1.1),new THREE.MeshLambertMaterial({map:store}),0,2.35,1.75,0.35); // auvent rayé
+  const sign=new THREE.MeshBasicMaterial({map:enseigne});
+  m(new THREE.BoxGeometry(3.6,0.75,0.2),[L(FK.enseigne),L(FK.enseigne),L(FK.enseigne),L(FK.enseigne),sign,sign],0,3.1,0);
+  // cornet géant sur le toit
+  const cornet=m(new THREE.ConeGeometry(0.75,1.6,14),L(FK.cornet),0,4.1,0,Math.PI); cornet.position.y=4.25;
+  const frite=new THREE.BoxGeometry(0.14,0.9,0.14), jaune=L('#f2c230');
+  for(let k=0;k<9;k++){const a=k/9*6.28,r=k?0.4:0;const f=m(frite,jaune,Math.cos(a)*r,5.2+(k%3)*0.08,Math.sin(a)*r);f.rotation.set((Math.random()-.5)*.4,0,(Math.random()-.5)*.4)}
+  return FRITS.map(([nom,x,z])=>{
+    let px=x,pz=z,ry=0; const nr=nearestRoad(x,z,null,3);
+    if(nr&&nr.dist<70){const [,rx,rz,dx,dz]=nr.d, Ld=Math.hypot(dx,dz)||1, nx=-dz/Ld, nz=dx/Ld, cote=((x-rx)*nx+(z-rz)*nz)>=0?1:-1, o=nr.r.w/2+2.8;
+      px=rx+nx*cote*o; pz=rz+nz*cote*o; ry=Math.atan2(-nx*cote,-nz*cote)}      // sur le trottoir, guichet vers la rue
+    const g=t.clone(); g.position.set(px,0,pz); g.rotation.y=ry; g.visible=false; scene.add(g);
+    return {nom,x:px,z:pz,g,utilise:false,vu:false,arret:0};
+  });
+})();
+function repareUnePiece(){ // la dernière pièce cassée d'abord ; renvoie son nom ou null
+  if(phare&&phare.casse){const p=phare;p.casse=false;p.piv.remove(p.m);car.remove(p.piv);car.remove(p.trou);p.m.position.copy(p.pos0);car.add(p.m);
+    p.th=p.thw=p.ph=p.phw=0;p.seuil=score+PHA.points;return 'phare'}
+  if(parechoc&&parechoc.casse){const p=parechoc;p.casse=false;p.a=p.w=p.cible=0;p.piv.rotation.z=0;p.seuil=score+PAR.points;return 'parechoc'}
+  if(coffre.casse){const c=coffre;c.casse=false;c.a=c.w=0;c.piv.rotation.x=0;c.seuil=score+COF.points;return 'coffre'}
+  return null;
+}
+let fkFrame=0;
+function stepFritkots(dt){
+  if(!fritkots.length)return;
+  if(++fkFrame%30===0)for(const f of fritkots)f.g.visible=Math.hypot(f.x-st.x,f.z-st.z)<900;
+  if(st!==carS)return;
+  for(const f of fritkots){
+    const d=Math.hypot(f.x-st.x,f.z-st.z);
+    if(d>60){f.vu=false;f.arret=0;continue}
+    if(d>14||f.vu)continue;
+    if(Math.abs(st.v)<2.5)f.arret+=dt; else f.arret=0;
+    if(f.arret<0.8)continue;                                    // il faut vraiment s'arrêter
+    f.vu=true; const sous='🍟 '+FK.etiquette+(f.nom&&f.nom!==FK.etiquette?' · '+f.nom:'');
+    if(f.utilise){bandeau(FK.dejaVenu,sous);continue}
+    const piece=repareUnePiece();
+    if(piece){f.utilise=true;bandeau(FK.reparations[piece],sous)} else bandeau(FK.rien,sous);
+  }
+}
+
 // ---------- félicitations par paliers ----------
 // Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
 const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
@@ -796,9 +855,12 @@ function bravo(avant,apres){
   if(!txt&&E&&E.tous>0&&E.phrases?.length&&apres>der){const k=Math.floor((apres-der)/E.tous);
     if(k>Math.floor((avant-der)/E.tous)&&k>0){pal=der+k*E.tous;txt=E.phrases[Math.floor(Math.random()*E.phrases.length)]}}
   if(!txt)return;
-  bravoEl.innerHTML=''; const b=document.createElement('b'); b.textContent=txt; const sm=document.createElement('small'); sm.textContent=pal+' points';
+  bandeau(txt,pal+' points');
+}
+function bandeau(txt,sous){
+  bravoEl.innerHTML=''; const b=document.createElement('b'); b.textContent=txt; const sm=document.createElement('small'); sm.textContent=sous;
   bravoEl.append(b,sm); bravoEl.classList.remove('on'); void bravoEl.offsetWidth; bravoEl.classList.add('on');
-  clearTimeout(bravoT); bravoT=setTimeout(()=>bravoEl.classList.remove('on'),3800);
+  clearTimeout(bravoT); bravoT=setTimeout(()=>bravoEl.classList.remove('on'),4200);
 }
 
 // ---------- minimap ----------
@@ -823,6 +885,12 @@ function drawMini(com){
       mx.beginPath();mx.moveTo(p[s],p[s+1]);mx.lineTo(p[s+2],p[s+3]);mx.stroke()}
   }
   for(const p of avions){mx.save();mx.translate(p.x,p.z);mx.rotate(Math.PI-Math.atan2(p.dx,p.dz));mx.scale(px1,px1);mx.fillStyle=K.minicarte.avion;mx.strokeStyle='#fff';mx.lineWidth=2;mx.beginPath();mx.moveTo(0,-13);mx.lineTo(9,9);mx.lineTo(0,4);mx.lineTo(-9,9);mx.closePath();mx.fill();mx.stroke();mx.restore()}
+  if(fritkots.length){mx.font='bold 13px "Helvetica Neue",Arial,sans-serif';mx.textAlign='center';mx.textBaseline='middle';
+    for(const f of fritkots){if(Math.abs(f.x-st.x)>rad||Math.abs(f.z-st.z)>rad)continue;mx.save();mx.translate(f.x,f.z);mx.scale(px1,px1);
+      mx.globalAlpha=f.utilise?0.45:1;mx.fillStyle=K.fritkot.enseigne;mx.strokeStyle='#fff';mx.lineWidth=2.5;mx.beginPath();mx.arc(0,0,11,0,7);mx.fill();mx.stroke();
+      mx.font='14px sans-serif';mx.fillText('🍟',0,1);
+      if(MZ>0.5){mx.font='bold 13px "Helvetica Neue",Arial,sans-serif';mx.lineWidth=4;mx.strokeStyle=K.minicarte.fond;mx.fillStyle=K.minicarte.texte;mx.strokeText(K.fritkot.etiquette,0,21);mx.fillText(K.fritkot.etiquette,0,21)}
+      mx.restore()}}
   mx.fillStyle=K.minicarte.nid; for(const h of nids)if(!nidHit.has(h.id)){mx.beginPath();mx.arc(h.x,h.z,Math.max(h.r,2.5*px1),0,7);mx.fill()}
   if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6*px1,0,7);mx.fill()}
   mx.restore();
@@ -854,7 +922,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);

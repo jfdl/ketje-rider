@@ -56,6 +56,8 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `avions.messages.evite`, `frole` | phrases tirées au hasard quand un avion est évité ou frôlé |
 | `avions.degats` | 5 messages, un par avion touché : l'hélico se casse petit à petit (fumée, patin, rotor de queue, moteur en feu, panne totale) |
 | `avions.crash`, `reparation` | messages au crash et quand l'hélico est réparé, 4 secondes après |
+| `fritkot.etiquette`, `murs`, `enseigne`, `texte`, `auvent`, `cornet` | les baraques à frites (positions réelles, `data/fritkots.json`) : nom affiché sur l'enseigne et la mini-carte, couleurs. Mettre `"fritkot": null` pour les retirer |
+| `fritkot.reparations.coffre`, `parechoc`, `phare`, `rien`, `dejaVenu` | messages quand on s'arrête devant un fritkot : pièce réparée, rien à réparer, fritkot déjà utilisé |
 | `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
 | `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |
 | `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |
