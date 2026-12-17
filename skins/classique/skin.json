@@ -128,6 +128,22 @@
     "reparation": "Le garagiste de la rue Haute a tout recollé. Avec du papier collant."
   },
 
+  "fritkot": {
+    "etiquette": "Fritkot",
+    "murs": "#f3ead2",
+    "enseigne": "#f2c230",
+    "texte": "#c8102e",
+    "auvent": "#c8102e",
+    "cornet": "#f4f1ea",
+    "reparations": {
+      "phare": "Une frite, une mayo et un bout de papier collant : le phare est recollé !",
+      "parechoc": "Le patron a ressorti sa caisse à outils : le pare-chocs tient de nouveau !",
+      "coffre": "Entre deux cornets, on t'a réparé la serrure du coffre. Smakelijk !"
+    },
+    "rien": "Une grande frite sauce andalouse, et on repart ! Rien à réparer, djos.",
+    "dejaVenu": "Déjà passé ici, fieu : une réparation par fritkot !"
+  },
+
   "felicitations": {
     "paliers": [
       { "points": 10,   "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !" },

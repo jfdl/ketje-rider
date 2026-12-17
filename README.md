@@ -5,7 +5,7 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 **▶ Jouer : https://jfdl.github.io/ketje-rider/**
 
-Fork de [oldl/ketje-rider](https://github.com/oldl/ketje-rider), avec en plus : nids de poule à points, avions à éviter en hélicoptère, mini-carte nord en haut, félicitations bruxelloises, voiture qui se déglingue et la cabine de Claudy place Poelaert.
+Fork de [oldl/ketje-rider](https://github.com/oldl/ketje-rider), avec en plus : nids de poule à points, avions à éviter en hélicoptère, fritkots (vraies friteries d'OpenStreetMap) qui réparent la voiture, mini-carte nord en haut, félicitations bruxelloises, voiture qui se déglingue et la cabine de Claudy place Poelaert.
 
 ![L'hélicoptère devant l'Atomium](docs/helico-atomium.png)
 
