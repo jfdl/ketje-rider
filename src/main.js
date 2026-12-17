@@ -902,6 +902,133 @@ function stepFritkots(dt){
   }
 }
 
+// ---------- bestioles : fricadelles volantes, chicons volants, moules qui se promènent ----------
+// Pour le plaisir : elles apparaissent autour du joueur et sont remplacées quand on s'en éloigne.
+// Fricadelles et chicons volent entre les toits : on les attrape en hélico (ou en voiture, quand une fricadelle
+// passe en rase-mottes). Les moules marchent sur les trottoirs, claquent des coquilles et s'enfuient en sautant
+// quand la voiture fonce sur elles. Couleurs, nombre et messages dans le skin (bestioles) ; "bestioles": null les retire.
+const BE=K.bestioles||{};
+const bestioles=[], beAttrape={fricadelle:0,chicon:0};
+const beFab=(()=>{
+  const mats=new Map(), L=(c,o={})=>{const k=c+JSON.stringify(o);if(!mats.has(k))mats.set(k,new THREE.MeshLambertMaterial({color:c,...o}));return mats.get(k)};
+  const ombre=o=>{o.castShadow=true;return o};
+  const fab={};
+  if(BE.fricadelle){const F=BE.fricadelle;
+    const gCorps=new THREE.CapsuleGeometry(0.42,2.2,6,14), gGrill=new THREE.TorusGeometry(0.435,0.045,5,16,Math.PI), gSauce=new THREE.BoxGeometry(0.5,0.1,0.13);
+    const aile=new THREE.Shape(); aile.moveTo(0,-0.25); aile.quadraticCurveTo(0.9,-0.55,1.9,-0.15); aile.lineTo(1.55,0.05); aile.lineTo(1.75,0.22); aile.lineTo(1.25,0.3); aile.lineTo(1.35,0.45); aile.quadraticCurveTo(0.6,0.55,0,0.3); aile.closePath();
+    const gAile=new THREE.ShapeGeometry(aile); gAile.rotateX(-Math.PI/2);
+    fab.fricadelle=()=>{const g=new THREE.Group();
+      const c=ombre(new THREE.Mesh(gCorps,L(F.viande))); c.rotation.x=Math.PI/2; g.add(c);
+      for(let k=-2;k<=2;k++){const r=new THREE.Mesh(gGrill,L(F.grille));r.position.z=k*0.48;r.rotation.y=0.35;g.add(r)}
+      for(let k=0;k<6;k++){const s=new THREE.Mesh(gSauce,L(F.sauce));s.position.set(0,0.43,-1.0+k*0.4);s.rotation.y=k%2?0.6:-0.6;g.add(s)}
+      const ailes=[-1,1].map(cote=>{const p=new THREE.Group();p.position.set(cote*0.3,0.18,0.1);p.scale.x=cote;
+        p.add(new THREE.Mesh(gAile,L(F.ailes,{side:THREE.DoubleSide})));g.add(p);return p});
+      g.scale.setScalar(1.3); return {o:g,ailes};
+    };
+  }
+  if(BE.chicon){const C=BE.chicon;
+    const prof=[[0.001,0],[0.3,0.02],[0.46,0.35],[0.5,0.8],[0.44,1.4],[0.3,1.95],[0.12,2.3],[0.001,2.42]].map(([r,y])=>new THREE.Vector2(r,y));
+    const gCorps=new THREE.LatheGeometry(prof,18), cb=new THREE.Color(C.blanc), cp=new THREE.Color(C.pointe), pos=gCorps.attributes.position, col=new Float32Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){const t=Math.min(1,Math.max(0,(pos.getY(i)-1.3)/1.0)), c=cb.clone().lerp(cp,t*t); col.set([c.r,c.g,c.b],i*3)}
+    gCorps.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const gFeuille=new THREE.SphereGeometry(1,10,8); gFeuille.scale(0.26,1.05,0.1);
+    const gPale=new THREE.SphereGeometry(1,12,6); gPale.scale(1.1,0.05,0.28); gPale.translate(1.15,0,0);
+    const gEoeil=new THREE.SphereGeometry(0.1,10,8), gPup=new THREE.SphereGeometry(0.05,8,6);
+    fab.chicon=()=>{const g=new THREE.Group(), b=new THREE.Group(); g.add(b); b.position.y=-1.2;
+      b.add(ombre(new THREE.Mesh(gCorps,L('#ffffff',{vertexColors:true}))));
+      for(let k=0;k<5;k++){const a=k/5*6.283,f=new THREE.Mesh(gFeuille,L(C.feuilles));f.position.set(Math.cos(a)*0.4,1.05,Math.sin(a)*0.4);f.rotation.set(Math.sin(a)*0.12,-a+Math.PI/2,-Math.cos(a)*0.12);b.add(f)}
+      for(const x of [-0.17,0.17]){const e=new THREE.Mesh(gEoeil,L('#ffffff'));e.position.set(x,1.25,0.43);const p=new THREE.Mesh(gPup,L('#111111'));p.position.set(0,0,0.07);e.add(p);b.add(e)}
+      const rotor=new THREE.Group(); rotor.position.y=2.45; b.add(rotor);
+      for(let k=0;k<3;k++){const p=new THREE.Mesh(gPale,L(C.pointe,{side:THREE.DoubleSide}));p.rotation.y=k/3*6.283;rotor.add(p)}
+      g.scale.setScalar(1.4); return {o:g,corps:b,rotor};
+    };
+  }
+  if(BE.moule){const M=BE.moule;
+    const gCoq=new THREE.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI/2); gCoq.scale(0.5,0.3,1); gCoq.translate(0,0,1);
+    // forme de moule : plus pointue à l'avant de la charnière
+    {const p=gCoq.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i),k=0.55+0.45*Math.min(1,z/1.2);p.setX(i,p.getX(i)*k)}gCoq.computeVertexNormals()}
+    const gChair=new THREE.SphereGeometry(1,14,8); gChair.scale(0.42,0.13,0.88); gChair.translate(0,0,1);
+    const gPatte=new THREE.CylinderGeometry(0.05,0.035,0.55,6); gPatte.translate(0,-0.275,0);
+    const gPied=new THREE.SphereGeometry(0.08,8,6); gPied.scale(1,0.5,1.6);
+    const gEoeil=new THREE.SphereGeometry(0.11,10,8), gPup=new THREE.SphereGeometry(0.055,8,6);
+    fab.moule=()=>{const g=new THREE.Group(), b=new THREE.Group(); b.position.set(0,0.62,-1); g.add(b);
+      const coq=L(M.coquille,{side:THREE.DoubleSide});
+      const bas=ombre(new THREE.Mesh(gCoq,coq)); bas.scale.y=-1; b.add(bas);
+      b.add(new THREE.Mesh(gChair,L(M.chair)));
+      const haut=new THREE.Group(); b.add(haut); haut.add(ombre(new THREE.Mesh(gCoq,coq)));
+      const nacre=new THREE.Mesh(gCoq,L(M.nacre)); nacre.scale.set(0.93,0.9,0.97); nacre.position.z=0.03; haut.add(nacre); // reflet nacré visible quand elle s'ouvre
+      for(const x of [-0.15,0.15]){const e=new THREE.Mesh(gEoeil,L('#ffffff'));e.position.set(x,0.06,1.85);const p=new THREE.Mesh(gPup,L('#111111'));p.position.set(0,0.01,0.08);e.add(p);b.add(e)}
+      const pattes=[];
+      for(const [x,z] of [[-0.25,0.55],[0.25,0.55],[-0.25,1.4],[0.25,1.4]]){const p=new THREE.Group();p.position.set(x,-0.08,z);
+        p.add(new THREE.Mesh(gPatte,L(M.pattes)));const pied=new THREE.Mesh(gPied,L(M.pattes));pied.position.set(0,-0.55,0.05);p.add(pied);b.add(p);pattes.push(p)}
+      g.scale.setScalar(1.3); return {o:g,haut,pattes,corps:b};
+    };
+  }
+  return fab;
+})();
+function bePlace(b,init){ // nouvelle position autour du joueur
+  const a=Math.random()*6.283, dmin=init?20:70, d=dmin+Math.random()*((b.type==='moule'?150:200)-dmin), H=st===heS?Math.max(0,st.y):0;
+  b.x=st.x+Math.cos(a)*d; b.z=st.z+Math.sin(a)*d; b.h=Math.random()*6.283; b.t=Math.random()*10; b.etat=null; b.vx=b.vz=b.vy=0;
+  if(b.type==='moule'){
+    let nr=null; for(let k=0;k<6&&!(nr&&nr.dist<60);k++){const a2=Math.random()*6.283;if(k){b.x=st.x+Math.cos(a2)*d;b.z=st.z+Math.sin(a2)*d}nr=nearestRoad(b.x,b.z,r=>r.c!==PED,3)}
+    if(!nr||nr.dist>60){b.o.visible=false;b.attente=0.5;return}
+    const [,rx,rz,dx,dz]=nr.d, Ld=Math.hypot(dx,dz)||1, nx=-dz/Ld, nz=dx/Ld, cote=Math.random()<0.5?1:-1, o=nr.r.w/2+1.3;
+    b.x=rx+nx*cote*o; b.z=rz+nz*cote*o; b.h=Math.atan2(dx,dz)+(Math.random()<0.5?Math.PI:0); b.y=0; b.reste=12+Math.random()*25; b.sp=0.9+Math.random()*0.6;
+  }else{
+    const bas=b.type==='fricadelle'&&Math.random()<0.35;                                         // certaines en rase-mottes
+    b.y0=bas?2.2+Math.random()*1.8:(b.type==='chicon'?12:7)+Math.random()*28+H*0.6; b.y=b.y0;
+    b.sp=(b.type==='chicon'?5:8)+Math.random()*5; b.vire=0;
+  }
+  b.o.visible=true; b.attente=0;
+}
+if(beFab)for(const type of ['fricadelle','chicon','moule'])for(let k=0;k<(beFab[type]?BE[type].nombre||0:0);k++){
+  const b={type,...beFab[type]()}; scene.add(b.o); bePlace(b,true); bestioles.push(b)}
+const beMsg=l=>l[Math.floor(Math.random()*l.length)];
+function stepBestioles(dt){
+  const Hy=st===heS?st.y+1.5:1, enVoiture=st===carS;
+  for(const b of bestioles){
+    if(b.attente>0){if((b.attente-=dt)<=0)bePlace(b);continue}
+    b.t+=dt; const d=Math.hypot(b.x-st.x,b.z-st.z);
+    if(d>260){bePlace(b);continue}
+    if(b.type==='moule'){
+      if(b.etat){ // en l'air : fuite ou envolée
+        b.vy-=20*dt; b.x+=b.vx*dt; b.z+=b.vz*dt; b.y+=b.vy*dt; b.corps.rotation.x+=b.spin*dt;
+        b.haut.rotation.x=0;
+        if(b.y<=0){b.y=0;b.etat=null;b.corps.rotation.x=0;b.reste=10+Math.random()*20}
+      }else{
+        const v=Math.abs(carS.v), dc=Math.hypot(b.x-carS.x,b.z-carS.z);
+        if(enVoiture&&dc<2.6&&v>2){ // percutée : elle s'envole
+          const fx=Math.sin(carS.h)*Math.sign(carS.v),fz=Math.cos(carS.h)*Math.sign(carS.v);
+          b.etat='vol'; b.vy=9+v*0.25; b.vx=fx*v*0.7+(b.x-carS.x); b.vz=fz*v*0.7+(b.z-carS.z); b.spin=(Math.random()<0.5?-1:1)*(10+v*0.3);
+          popup('🦪 '+beMsg(BE.moule.ecrase),2200);
+        }else if(enVoiture&&dc<11&&v>4){ // elle voit la voiture arriver : saut de côté
+          const ax=b.x-carS.x,az=b.z-carS.z,La=Math.hypot(ax,az)||1;
+          b.etat='saut'; b.vy=7; b.vx=ax/La*5; b.vz=az/La*5; b.spin=0; b.h=Math.atan2(ax,az);
+        }else{
+          b.x+=Math.sin(b.h)*b.sp*dt; b.z+=Math.cos(b.h)*b.sp*dt; b.reste-=b.sp*dt;
+          if(b.reste<0){b.h+=Math.PI*(0.6+Math.random()*0.8);b.reste=12+Math.random()*25}
+          b.haut.rotation.x=-(0.12+0.3*Math.max(0,Math.sin(b.t*2.6)));                 // claque des coquilles
+          b.corps.position.y=0.62+Math.abs(Math.sin(b.t*7))*0.06;
+          b.pattes.forEach((p,k)=>p.rotation.x=Math.sin(b.t*7+(k%2^(k>>1))*Math.PI)*0.6);
+        }
+      }
+      b.o.position.set(b.x,b.y,b.z); b.o.rotation.y=b.h; continue;
+    }
+    // volants
+    if(Math.random()<dt*0.5)b.vire=(Math.random()-0.5)*1.2;
+    let vire=b.vire; if(d>200){const a=Math.atan2(st.x-b.x,st.z-b.z)-b.h;vire=Math.atan2(Math.sin(a),Math.cos(a))*0.8} // reste dans le coin
+    b.h+=vire*dt; b.x+=Math.sin(b.h)*b.sp*dt; b.z+=Math.cos(b.h)*b.sp*dt;
+    b.y=b.y0+Math.sin(b.t*1.3)*(b.y0<5?0.6:2.5);
+    b.o.position.set(b.x,b.y,b.z); b.o.rotation.set(0,b.h,0);
+    if(b.type==='fricadelle'){const f=Math.sin(b.t*13);b.ailes[0].rotation.z=b.ailes[1].rotation.z=f*0.75;b.o.rotation.z=-vire*0.5;b.o.position.y+=f*0.12}
+    else{b.rotor.rotation.y+=dt*22;b.corps.rotation.x=0.25+Math.sin(b.t*2)*0.08;b.corps.rotation.z=Math.sin(b.t*1.7)*0.12}
+    // attrapée ?
+    const r=st===heS?4.2:3.2, dd=Math.hypot(b.x-st.x,b.y-Hy,b.z-st.z);
+    if(dd<r){const n=++beAttrape[b.type], E=b.type==='fricadelle'?'🌭':'🥬';
+      popup(E+' '+beMsg(BE[b.type].attrape)+' ('+n+')',2400); b.o.visible=false; b.attente=1.5}
+  }
+}
+
 // ---------- félicitations par paliers ----------
 // Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
 const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
@@ -979,7 +1106,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);
