@@ -48,6 +48,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
 | `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
 | `minicarte.fond`, `bordure`, `route`, `pieton`, `texte`, `nid` | la mini-carte (`texte` : nom de la commune et repère N ; `nid` : nids de poule pas encore pris) |
+| `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |
 | `monuments` | nom du fichier JS des modèles de monuments dans le dossier du skin (voir §4) |
 | `monumentsEnPlus` | liste de monuments à ajouter à la carte (voir §5) |
 
