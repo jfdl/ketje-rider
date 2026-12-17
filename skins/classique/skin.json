@@ -207,6 +207,24 @@
     ]
   },
 
+  "circulation": {
+    "actif": true,
+    "nombre": 40,
+    "couleurs": ["#f2f2ee", "#1b1e24", "#9aa1a8", "#2f5ea8", "#c9c3b5", "#7a1f24", "#3d6b45", "#e3b23c", "#5c6670", "#f07c28"],
+    "vitesseAccident": 18,
+    "accident": "Accident",
+    "voix": {
+      "texte": "Ja ma Nee tich!",
+      "dire": "Ja ma nee, tich!",
+      "langue": "nl-BE",
+      "debit": 1,
+      "hauteur": 0.9,
+      "audio": null
+    },
+    "klaxons": ["Tuut tuuut !", "Allez, avance, eh fieu !", "Bouge ta caisse, kieken !", "Ça va, oui ?!", "Godverdomme, la route est à tout le monde !"],
+    "bloquees": ["{n} voiture bloquée par toi", "{n} voitures bloquées par toi"]
+  },
+
   "monuments": "monuments.js",
   "monumentsEnPlus": []
 }

@@ -61,6 +61,11 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `avions.crash`, `reparation` | messages au crash et quand l'hélico est réparé, 4 secondes après |
 | `fritkot.etiquette`, `murs`, `enseigne`, `texte`, `auvent`, `cornet` | les baraques à frites (positions réelles, `data/fritkots.json`) : nom affiché sur l'enseigne et la mini-carte, couleurs. Mettre `"fritkot": null` pour les retirer |
 | `fritkot.reparations.coffre`, `parechoc`, `phare`, `rien`, `dejaVenu` | messages quand on s'arrête devant un fritkot : pièce réparée, rien à réparer, fritkot déjà utilisé |
+| `circulation.actif`, `nombre`, `couleurs` | les voitures qui roulent autour de toi : combien (40 par défaut, 150 max) et leurs couleurs. `"actif": false` pour une ville sans circulation |
+| `circulation.vitesseAccident` | vitesse de choc (km/h) au-delà de laquelle un contact devient un accident |
+| `circulation.voix.texte`, `dire`, `langue`, `debit`, `hauteur` | la voix off de l'accident : texte affiché, texte prononcé par la synthèse vocale du navigateur, langue de la voix (`nl-BE`, `fr-BE`…), vitesse et hauteur |
+| `circulation.voix.audio` | un fichier son (mp3, ogg…) dans le dossier du skin, joué à la place de la synthèse vocale : pour enregistrer sa propre voix |
+| `circulation.klaxons`, `bloquees`, `accident` | ce que disent les voitures bloquées, le bandeau « {n} voitures bloquées par toi » (singulier, pluriel) et le mot sous la voix off |
 | `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
 | `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |
 | `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |

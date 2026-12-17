@@ -19,6 +19,9 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 | H | voiture ⇄ hélicoptère |
 | C | changer de caméra |
 | R | retour au départ |
+| M | couper / remettre le son |
+
+Des voitures circulent dans les rues : mets-toi en travers pour les bloquer (elles klaxonnent), mais ne les percute pas trop vite… *Ja ma Nee tich!*
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
 
