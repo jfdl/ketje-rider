@@ -377,6 +377,7 @@ const heli=new THREE.Group(); heli.visible=false; scene.add(heli);
   heli.userData={rotor,tail};
 }
 function toggleHeli(toCar){
+  if(st===heS&&casseHeli&&casseHeli.chute)return; // pas d'échappatoire pendant la chute
   if(st===carS&&!toCar){Object.assign(heS,{x:carS.x+Math.cos(carS.h)*4,z:carS.z-Math.sin(carS.h)*4,y:0,h:carS.h,vx:0,vz:0,vy:0,v:0});st=heS;heli.visible=true;}
   else if(st===heS){const hx=heS.x,hz=heS.z;st=carS;heli.visible=false;
     if(Math.hypot(carS.x-hx,carS.z-hz)>15)placeOnRoad(hx,hz,r=>r.c!==PED);}
@@ -555,7 +556,14 @@ function refreshNids(){ // recalcule la liste quand le joueur s'est assez dépla
   nidMesh.count=nids.length; nidMesh.instanceMatrix.needsUpdate=true; if(nidMesh.instanceColor)nidMesh.instanceColor.needsUpdate=true;
 }
 const scoreEl=$('#score'), popEl=$('#pop');
-function showScore(){scoreEl.innerHTML=score+' <small>pts · '+nbNids+' nid'+(nbNids>1?'s':'')+' de poule</small>'}
+let nbAvions=0, scoreHeli=0; // l'hélico a son propre compteur : il n'abîme pas la voiture
+const plur=(n,m)=>n+' '+m+(n>1?'s':'');
+function showScore(){
+  let h='🚗 '+score+' <small>pts · '+plur(nbNids,'nid')+' de poule</small>';
+  if(st===heS||scoreHeli||nbAvions){const d=casseHeli?casseHeli.n:0;
+    h+='<br>🚁 '+scoreHeli+' <small>pts · '+plur(nbAvions,'avion')+' évité'+(nbAvions>1?'s':'')+(d?' · état '+'💥'.repeat(d)+'▫️'.repeat(Math.max(0,5-d)):'')+'</small>'}
+  scoreEl.innerHTML=h;
+}
 function popup(txt,ms=1100){const d=document.createElement('div');d.textContent=txt;d.style.animationDuration=ms+'ms';popEl.append(d);setTimeout(()=>d.remove(),ms)}
 function stepNids(dt){
   refreshNids();
@@ -652,6 +660,132 @@ function stepPhare(dt,choc){
   p.piv.rotation.set(p.th,0,p.ph);
 }
 
+// ---------- avions à éviter (en hélicoptère) ----------
+// En vol au-dessus des toits, des avions de ligne traversent Bruxelles, dans l'axe de Zaventem.
+// Ils visent la trajectoire de l'hélico : chaque avion évité rapporte des points (plus s'il est frôlé),
+// un avion touché en retire et secoue l'hélico.
+const AV=K.avions;
+const ZAV={x:9270,z:-6050};                                   // aéroport de Zaventem dans les coordonnées du jeu
+const AVC={altMin:30, delai:[5,9], max:3, vitesse:[70,85], T:11, frole:45, evite:130};
+const avions=[]; let avT=3, avChoc=0, avMode=false; const alerteEl=$('#alerte');
+const avMod=(()=>{ // un avion de ligne simplifié (≈ 38 m), modèle partagé
+  if(!AV)return null;
+  const blanc=new THREE.MeshLambertMaterial({color:AV.carrosserie}), bande=new THREE.MeshLambertMaterial({color:AV.bande}), gris=new THREE.MeshLambertMaterial({color:'#8a9099'}), vitre=new THREE.MeshBasicMaterial({color:'#1b2633'});
+  const g=new THREE.Group(), m=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);g.add(o);return o};
+  const fus=new THREE.CylinderGeometry(2,2,30,16); fus.rotateX(Math.PI/2); m(fus,blanc,0,0,0);
+  const nez=new THREE.SphereGeometry(2,16,10,0,Math.PI*2,0,Math.PI/2); nez.rotateX(Math.PI/2); nez.scale(1,1,1.8); m(nez,blanc,0,0,15);
+  const queue=new THREE.ConeGeometry(2,8,16); queue.rotateX(-Math.PI/2); m(queue,blanc,0,0.4,-19);
+  m(new THREE.BoxGeometry(0.2,0.6,30),bande,2.0,0.3,0); m(new THREE.BoxGeometry(0.2,0.6,30),bande,-2.0,0.3,0);
+  m(new THREE.BoxGeometry(0.1,0.5,1.4),vitre,1.3,1.0,15.6,0,0.5,0); m(new THREE.BoxGeometry(0.1,0.5,1.4),vitre,-1.3,1.0,15.6,0,-0.5,0);
+  const aile=new THREE.BoxGeometry(16,0.4,4.5); m(aile,blanc,9,-0.8,1,0,0.35,-0.05); m(aile,blanc,-9,-0.8,1,0,-0.35,0.05);
+  const st2=new THREE.BoxGeometry(6,0.25,2.4); m(st2,blanc,3.2,0.8,-19,0,0.3,0); m(st2,blanc,-3.2,0.8,-19,0,-0.3,0);
+  m(new THREE.BoxGeometry(0.4,6,3.6),bande,0,3.6,-19.5,-0.35,0,0);
+  const mot=new THREE.CylinderGeometry(0.9,0.8,3.4,12); mot.rotateX(Math.PI/2); m(mot,gris,6,-1.9,3); m(mot,gris,-6,-1.9,3);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  return g;
+})();
+function lanceAvion(){
+  const s=heS, sp=AVC.vitesse[0]+Math.random()*(AVC.vitesse[1]-AVC.vitesse[0]);
+  // cible : là où sera l'hélico dans T secondes, décalée un peu ; altitude proche de la sienne
+  const tx=s.x+s.vx*AVC.T+(Math.random()-.5)*24, tz=s.z+s.vz*AVC.T+(Math.random()-.5)*24, ty=Math.max(40,s.y+(Math.random()-.5)*10);
+  let a=Math.atan2(ZAV.x-tx,ZAV.z-tz)+(Math.random()-.5)*0.6; if(Math.random()<.5)a+=Math.PI; // vers ou depuis Zaventem
+  const dx=Math.sin(a), dz=Math.cos(a), vy=(Math.random()-.5)*3;
+  const o=avMod.clone(); o.rotation.order='YXZ'; o.rotation.y=a; o.rotation.x=-vy/sp; scene.add(o);
+  avions.push({o, x:tx-dx*sp*AVC.T, z:tz-dz*sp*AVC.T, y:ty-vy*AVC.T, dx, dz, vy, sp, dmin:1e9, passe:false, touche:false, t:0});
+}
+function heliDansAvion(p){ // hélico dans le repère de l'avion : fuselage, ailes, dérive (+ marge pour le rotor)
+  const rx=heS.x-p.x, ry=heS.y+1.5-p.y, rz=heS.z-p.z, lz=rx*p.dx+rz*p.dz, lx=rx*p.dz-rz*p.dx;
+  return (Math.abs(lz)<21&&Math.hypot(lx,ry)<6.5)||(Math.abs(lz-1)<6&&Math.abs(lx)<20&&Math.abs(ry+0.8)<4)||(Math.abs(lz+19)<5&&Math.abs(lx)<4&&ry>0&&ry<11);
+}
+const pioche=l=>l[Math.floor(Math.random()*l.length)];
+function stepAvions(dt){
+  if(!avMod)return;
+  const enVol=st===heS&&heS.y>AVC.altMin&&!casseHeli.chute;
+  if((st===heS)!==avMode){avMode=st===heS;showScore()}
+  if(enVol&&avions.length<AVC.max&&(avT-=dt)<=0){avT=AVC.delai[0]+Math.random()*(AVC.delai[1]-AVC.delai[0]);lanceAvion()}
+  for(let i=avions.length-1;i>=0;i--){const p=avions[i];
+    p.t+=dt; p.x+=p.dx*p.sp*dt; p.z+=p.dz*p.sp*dt; p.y+=p.vy*dt; p.o.position.set(p.x,p.y,p.z);
+    if(st===heS&&!p.passe){
+      const d=Math.hypot(heS.x-p.x,heS.y-p.y,heS.z-p.z); p.dmin=Math.min(p.dmin,d);
+      if(!p.touche&&!casseHeli.chute&&d<40&&heliDansAvion(p)){p.touche=true; const avant=scoreHeli; scoreHeli=Math.max(0,scoreHeli-AV.penalite);
+        const msg=abimeHeli(); showScore(); popup((avant>scoreHeli?'-'+(avant-scoreHeli)+' ':'')+'💥 '+msg,2600);
+        heS.vy=-10; heS.vx+=p.dx*12; heS.vz+=p.dz*12; avChoc=0.6}
+      if((heS.x-p.x)*p.dx+(heS.z-p.z)*p.dz<-25){p.passe=true; // l'avion est passé
+        if(!p.touche&&p.dmin<AVC.evite){const fr=p.dmin<AVC.frole, pts=fr?AV.pointsFrole:AV.pointsEvite, avant=score;
+          scoreHeli+=pts; nbAvions++; showScore(); popup('+'+pts+' ✈️ '+pioche(fr?AV.messages.frole:AV.messages.evite),2200)}}
+    }
+    if(p.t>2*AVC.T+6){scene.remove(p.o);avions.splice(i,1)}
+  }
+  if(!enVol&&st!==heS)avT=3;
+  // alerte : l'avion le plus menaçant (pas encore passé, à moins de 6 s), avec sa direction
+  let men=null, tmin=6;
+  if(st===heS&&heS.y>AVC.altMin*0.5)for(const p of avions){if(p.passe||p.touche)continue;const rx=heS.x-p.x,rz=heS.z-p.z,t=(rx*p.dx+rz*p.dz)/p.sp;if(t>0&&t<tmin){tmin=t;men=p}}
+  if(men){const rx=men.x-heS.x,rz=men.z-heS.z,b=Math.atan2(rx,rz)-heS.h,a=Math.atan2(Math.sin(b),Math.cos(b)),dy=men.y-heS.y;
+    const cote=Math.abs(a)<0.6?'devant':Math.abs(a)>2.5?'derrière':a>0?'à gauche':'à droite', haut=dy>6?', plus haut':dy<-6?', plus bas':', à ton altitude';
+    alerteEl.textContent='✈️ Avion '+cote+haut+' !'; alerteEl.classList.add('on'); alerteEl.classList.toggle('urgent',tmin<2.5)}
+  else alerteEl.classList.remove('on');
+  if(avChoc>0){avChoc=Math.max(0,avChoc-dt);const k=avChoc/0.6;heli.rotateZ(Math.sin(avChoc*45)*0.25*k);heli.rotateX(Math.cos(avChoc*37)*0.15*k)}
+}
+
+// ---------- l'hélico se casse petit à petit ----------
+// Chaque avion touché ajoute un dégât : 1 fumée, 2 patin qui pend, 3 rotor de queue arraché (l'hélico tourne),
+// 4 moteur en feu (il peine à monter), 5 panne totale : il tombe, s'écrase, puis le garagiste le répare.
+const casseHeli=(()=>{
+  const ch=heli.children, skid=ch.find(o=>o.isMesh&&o.geometry.type==='CylinderGeometry'&&o.position.x>0.9&&o.position.y<0.2);
+  let piv=null; if(skid){piv=new THREE.Group();piv.position.set(skid.position.x,skid.position.y,skid.position.z+1.8);heli.add(piv);}
+  const tail=heli.userData.tail;
+  return {n:0,skid,piv,tail,tailPos:tail.position.clone(),debris:null,sk:0,skw:0,chute:false,sol:0,fum:0,feu:0,rot:1};
+})();
+// fumée et flammes : petites sprites réutilisées
+const fumTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const fum=[], _w=new THREE.Vector3();
+function bouffee(feu){
+  let p=fum.find(f=>!f.on); if(!p){if(fum.length>=160)return; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false}));scene.add(sp);p={sp};fum.push(p)}
+  heli.localToWorld(_w.set((Math.random()-.5)*.4,feu?2.7:2.9,-1.3));
+  const n=casseHeli.n; p.on=true; p.t=0; p.feu=feu; p.max=feu?0.5:1.6+Math.random();
+  p.sp.position.copy(_w); p.v=new THREE.Vector3((Math.random()-.5)*1.5,feu?1.5:2+Math.random(),(Math.random()-.5)*1.5);
+  p.sp.material.color.set(feu?(Math.random()<.5?'#ffb020':'#ff5010'):n>=4?'#1a1a1a':n>=2?'#444':'#777'); p.sp.material.blending=feu?THREE.AdditiveBlending:THREE.NormalBlending; p.sp.visible=true;
+}
+function abimeHeli(){
+  const c=casseHeli; c.n=Math.min(5,c.n+1); const D=AV.degats||[];
+  if(c.n===2&&c.piv&&c.skid){heli.remove(c.skid);c.skid.position.set(0,0,-1.8);c.piv.add(c.skid);c.skw=-3}
+  if(c.n===3&&c.tail.parent===heli){heli.remove(c.tail);c.tail.position.copy(c.tailPos);heli.localToWorld(c.tail.position);c.tail.quaternion.copy(heli.quaternion);scene.add(c.tail);
+    c.debris={o:c.tail,v:new THREE.Vector3(heS.vx+(Math.random()-.5)*6,4,heS.vz+(Math.random()-.5)*6)}}
+  if(c.n===5)c.chute=true;
+  return D[c.n-1]||'Touché !';
+}
+function repareHeli(){
+  const c=casseHeli; c.n=0; c.chute=false; c.sol=0; c.rot=1; c.vf=0; c.sk=0; c.skw=0;
+  if(c.skid&&c.skid.parent===c.piv){c.piv.remove(c.skid);c.skid.position.set(c.piv.position.x,c.piv.position.y,c.piv.position.z-1.8);c.skid.rotation.set(Math.PI/2,0,0);heli.add(c.skid);c.piv.rotation.x=0}
+  if(c.tail.parent!==heli){c.tail.parent&&c.tail.parent.remove(c.tail);c.tail.position.copy(c.tailPos);c.tail.rotation.set(0,0,0);heli.add(c.tail)}
+  c.debris=null; heS.rot=1; showScore(); popup('🔧 '+(AV.reparation||'Réparé !'),3000);
+}
+function stepCasseHeli(dt){
+  const c=casseHeli;
+  // morceaux qui tombent (rotor de queue)
+  if(c.debris){const d=c.debris;d.v.y-=9.8*dt;d.o.position.addScaledVector(d.v,dt);d.o.rotation.x+=dt*9;d.o.rotation.z+=dt*5;if(d.o.position.y<0.2){d.o.position.y=0.2;d.v.set(0,0,0)}}
+  // fumée / flammes
+  const vis=heli.visible&&c.n>0;
+  if(vis){c.fum+=dt*[0,8,12,16,24,28][c.n];while(c.fum>1){c.fum--;bouffee(false)} if(c.n>=4){c.feu+=dt*18;while(c.feu>1){c.feu--;bouffee(true)}}}
+  for(const p of fum){if(!p.on)continue;p.t+=dt;const k=p.t/p.max;if(k>=1){p.on=false;p.sp.visible=false;continue}
+    p.sp.position.addScaledVector(p.v,dt);const sc=p.feu?0.8+k*0.8:1.2+k*(c.n>=4?6:4.5);p.sp.scale.set(sc,sc,1);p.sp.material.opacity=(p.feu?0.95:0.75)*(1-k*k)}
+  if(st!==heS||c.n===0)return;
+  // patin qui pend et ballotte
+  if(c.n>=2&&c.piv){c.skw+=((-0.55-c.sk)*25+(Math.random()-.5)*heS.v*2)*dt;c.skw*=Math.exp(-2*dt);c.sk+=c.skw*dt;c.piv.rotation.x=c.sk}
+  const air=heS.y>0.3;
+  // plus de rotor de queue : l'hélico tourne tout seul
+  if(c.n>=3&&air&&!c.chute)heS.h+=0.7*dt;
+  // moteur en feu : il peine à tenir l'altitude
+  if(c.n===4&&air)heS.vy-=5*dt;
+  // panne totale : le rotor s'arrête et l'hélico tombe
+  if(c.chute){
+    if(air){heS.rot=Math.max(0.15,heS.rot-dt*0.5);c.vf=(c.vf||4)+9*dt;heS.vy=-c.vf;heS.h+=1.8*dt} // chute libre, même en tirant sur le manche
+    else{ if(c.sol===0){c.sol=0.001;heS.vx=heS.vz=0;scoreHeli=Math.max(0,scoreHeli-(AV.penaliteCrash||0));showScore();popup('💥 '+(AV.crash||'Crash !'),3000);
+        for(let k=0;k<40;k++)bouffee(k%2===0)}
+      c.sol+=dt; heS.rot=0; if(c.sol>4)repareHeli()}
+  }
+}
+
 // ---------- félicitations par paliers ----------
 // Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
 const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
@@ -688,6 +822,7 @@ function drawMini(com){
       mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3*px1,r.w*1.3)+(pass?0:2.5*px1);
       mx.beginPath();mx.moveTo(p[s],p[s+1]);mx.lineTo(p[s+2],p[s+3]);mx.stroke()}
   }
+  for(const p of avions){mx.save();mx.translate(p.x,p.z);mx.rotate(Math.PI-Math.atan2(p.dx,p.dz));mx.scale(px1,px1);mx.fillStyle=K.minicarte.avion;mx.strokeStyle='#fff';mx.lineWidth=2;mx.beginPath();mx.moveTo(0,-13);mx.lineTo(9,9);mx.lineTo(0,4);mx.lineTo(-9,9);mx.closePath();mx.fill();mx.stroke();mx.restore()}
   mx.fillStyle=K.minicarte.nid; for(const h of nids)if(!nidHit.has(h.id)){mx.beginPath();mx.arc(h.x,h.z,Math.max(h.r,2.5*px1),0,7);mx.fill()}
   if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6*px1,0,7);mx.fill()}
   mx.restore();
@@ -719,7 +854,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false;
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);
