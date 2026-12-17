@@ -86,6 +86,11 @@
     "message": "Oei ! Le coffre ne ferme plus… 🚗💨"
   },
 
+  "parechoc": {
+    "points": 200,
+    "message": "Allei ! Le pare-chocs arrière se fait la malle…"
+  },
+
   "felicitations": {
     "paliers": [
       { "points": 10,   "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !" },

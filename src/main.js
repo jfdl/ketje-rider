@@ -597,6 +597,28 @@ function stepCoffre(dt,choc){
   c.piv.rotation.x=c.a;
 }
 
+// ---------- pare-chocs arrière qui se décroche ----------
+// Passé K.parechoc.points, le pare-chocs arrière ne tient plus que d'un côté : il pend, ballotte,
+// et chaque nid de poule le fait descendre un peu plus, jusqu'à traîner par terre.
+const PAR=K.parechoc;
+const parechoc=(()=>{
+  const m=car.children.find(o=>o.isMesh&&o.position.z<-2&&Math.abs(o.position.y-0.42)<0.01); if(!m)return null;
+  const piv=new THREE.Group(); piv.position.set(-0.9,0.42,-2.08); car.add(piv);
+  car.remove(m); m.position.set(0.9,0,0); piv.add(m);
+  return {piv,a:0,w:0,cible:0,casse:false};
+})();
+function stepParechoc(dt,choc){
+  const p=parechoc; if(!p)return;
+  if(PAR&&!p.casse&&score>=PAR.points){p.casse=true;p.cible=0.06;p.w=2;setTimeout(()=>popup(PAR.message,3000),700)}
+  if(!p.casse)return;
+  if(choc){p.cible=Math.min(0.19,p.cible+0.025);p.w+=1.5+Math.random()*1.5}  // chaque trou l'arrache un peu plus
+  p.w+=((p.cible-p.a)*60+(Math.random()-.5)*Math.abs(st.v)*1.5)*dt;           // ressort mou + vibrations
+  p.w*=Math.exp(-3*dt); p.a+=p.w*dt;
+  if(p.a>0.19){p.a=0.19;p.w=-p.w*0.2}                                            // touche la route
+  if(p.a<-0.03){p.a=-0.03;p.w=-p.w*0.3}                                          // cogne la carrosserie
+  p.piv.rotation.z=-p.a;
+}
+
 // ---------- félicitations par paliers ----------
 // Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
 const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
@@ -664,7 +686,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); coffre.choc=false;
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); coffre.choc=false;
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);
