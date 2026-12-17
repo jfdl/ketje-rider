@@ -9,14 +9,17 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 ![En voiture dans les rues de Bruxelles](docs/apercu.png)
 
+![Pralinette, le poney ailé, au-dessus des toits](docs/poney-vol.png)
+
 ## Commandes
 
 | Touche | Action |
 |---|---|
 | ↑ ↓ ← → ou Z Q S D (W A S D) | conduire |
-| Espace | frein (en hélico : monter) |
-| Maj ou X | descendre (hélico) |
+| Espace | frein (en hélico : monter ; à dos de poney : battre des ailes) |
+| Maj ou X | descendre (hélico, poney) |
 | H | voiture ⇄ hélicoptère |
+| P | voiture ⇄ poney ailé |
 | C | changer de caméra |
 | R | retour au départ |
 
@@ -62,6 +65,7 @@ three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
 |---|---|
 | `index.html` | page, interface (HUD, recherche, mini-carte), styles |
 | `src/main.js` | moteur : chargement des tuiles, routes, bâtiments, physique voiture/hélico, caméra, recherche d'adresse |
+| `src/poney.js` | Pralinette, le poney ailé : modèle, galop, petit vol |
 | `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
 | `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |
 | `data/t/{i}_{j}.json` | bâtiments par tuile de 1 km (chargées autour du joueur) |

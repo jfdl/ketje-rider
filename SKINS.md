@@ -49,6 +49,11 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `nature.feuillage` | couleur des arbres en TSL : `[base, variation]` pour `teinte`, `saturation`, `luminosite` (0 à 1) |
 | `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
+| `poney.nom` | nom du poney ailé, affiché sur son bouton |
+| `poney.robe`, `criniere`, `criniereClair`, `oreilles`, `sabots`, `ailes`, `yeux` | couleurs du poney (robe, deux tons de crinière et de queue, intérieur des oreilles, sabots et naseaux, ailes, iris) |
+| `poney.marque`, `marqueTrait`, `etincelle` | la marque sur sa croupe : une gaufre de Bruxelles (couleur, quadrillage) et deux étincelles |
+| `poney.vitesseGalop`, `vitesseVol` | vitesse au galop et en vol, en m/s |
+| `poney.montee`, `plane`, `plafond` | vitesse de montée en battant des ailes, descente en planant (m/s), altitude maximale (m) |
 | `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
 | `minicarte.fond`, `bordure`, `route`, `pieton`, `texte`, `nid`, `avion` | la mini-carte (`texte` : nom de la commune et repère N ; `nid` : nids de poule pas encore pris ; `avion` : avions en approche) |
 | `coffre.points`, `message` | score à partir duquel le coffre de la voiture ne ferme plus, et message affiché à ce moment. Mettre `"coffre": null` pour garder un coffre qui tient |
