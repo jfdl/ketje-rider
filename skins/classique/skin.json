@@ -81,6 +81,31 @@
     "nid": "#5a4632"
   },
 
+  "felicitations": {
+    "paliers": [
+      { "points": 10,   "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !" },
+      { "points": 50,   "phrase": "Amai ! Tu roules comme un dikkenek, toi !" },
+      { "points": 100,  "phrase": "Ja ! Een echte Brusseleir rider !" },
+      { "points": 200,  "phrase": "Moi, les nids de poule, je les sens. C'est un don, tu peux pas comprendre." },
+      { "points": 300,  "phrase": "Attends, je te fais une photo : le trou, la voiture, toi… c'est artistique, ça !" },
+      { "points": 500,  "phrase": "T'as vu ma conduite ? C'est pas donné à tout le monde, hein, faut le dire." },
+      { "points": 750,  "phrase": "Ça est ça ! Le roi de la chaussée défoncée, c'est toi, fieu !" },
+      { "points": 1000, "phrase": "Godfermiljaardedju ! Même la commune t'envoie une médaille !" },
+      { "points": 1500, "phrase": "Moi je dis : un trou, c'est pas un problème, c'est une opportunité." },
+      { "points": 2000, "phrase": "Schieven architek ! C'est toi qui as dessiné ces routes ?" }
+    ],
+    "ensuite": {
+      "tous": 500,
+      "phrases": [
+        "Une fois que t'es lancé, t'arrêtes plus, hein fieu !",
+        "Ça va, le stoeffer ?",
+        "Tof, hein ! Allez, encore un pour la route !",
+        "Kiekefretter un jour, kiekefretter toujours !",
+        "Quelle violence."
+      ]
+    }
+  },
+
   "poelaert": {
     "couleur": "#c8102e",
     "titre": "📞 Cabine téléphonique, place Poelaert — Claudy Focan appelle sa maman",
