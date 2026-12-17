@@ -225,6 +225,21 @@
     "bloquees": ["{n} voiture bloquée par toi", "{n} voitures bloquées par toi"]
   },
 
+  "bestioles": {
+    "fricadelle": {
+      "nombre": 10, "viande": "#7a3f22", "grille": "#4a2412", "ailes": "#fbf6ea", "sauce": "#f3d23a",
+      "attrape": ["Miam, une fricadelle ! Avec ou sans sauce ?", "Une fricadelle au vol ! Spécial, oignons, mayo ?", "Hop, une fricadelle de plus. Amai, ça vole bas aujourd'hui !"]
+    },
+    "chicon": {
+      "nombre": 10, "blanc": "#f4f1dc", "pointe": "#cfdc5a", "feuilles": "#e9ecb0",
+      "attrape": ["Un chicon attrapé ! Ce soir : chicons au gratin.", "Witloof ! Encore un chicon en fuite…", "Un chicon dans le rotor ! C'est amer, mais c'est bon."]
+    },
+    "moule": {
+      "nombre": 14, "coquille": "#1e2335", "nacre": "#5a6ea0", "chair": "#e9944a", "pattes": "#e07a3a",
+      "ecrase": ["Pas les moules, fieu !", "Oei, une moule qui s'envole ! Frites ou pain ?", "La moule a pris la poudre d'escampette !"]
+    }
+  },
+
   "monuments": "monuments.js",
   "monumentsEnPlus": []
 }
