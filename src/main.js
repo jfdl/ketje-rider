@@ -561,7 +561,7 @@ function stepNids(dt){
   refreshNids();
   if(st===carS&&Math.abs(st.v)>1.5)nids.forEach((h,k)=>{
     if(nidHit.has(h.id)||Math.hypot(h.x-st.x,h.z-st.z)>h.r+1.0)return;
-    nidHit.add(h.id); score+=NID.pts; nbNids++; showScore(); popup('+'+NID.pts+' 🕳️');
+    nidHit.add(h.id); const avant=score; score+=NID.pts; nbNids++; showScore(); popup('+'+NID.pts+' 🕳️'); bravo(avant,score);
     nidMesh.setColorAt(k,NID_PRIS); nidMesh.instanceColor.needsUpdate=true;
     nidT=0.35; st.v*=0.9; // secousse et petite perte de vitesse
   });
@@ -571,6 +571,21 @@ function stepNids(dt){
   else if(st===carS){car.rotation.x=car.rotation.z=0}
 }
 showScore();
+
+// ---------- félicitations par paliers ----------
+// Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
+const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
+function bravo(avant,apres){
+  if(!FEL)return; let txt=null, pal=0;
+  for(const p of FEL.paliers||[])if(avant<p.points&&apres>=p.points){txt=p.phrase;pal=p.points}
+  const E=FEL.ensuite, der=Math.max(0,...(FEL.paliers||[]).map(p=>p.points));
+  if(!txt&&E&&E.tous>0&&E.phrases?.length&&apres>der){const k=Math.floor((apres-der)/E.tous);
+    if(k>Math.floor((avant-der)/E.tous)&&k>0){pal=der+k*E.tous;txt=E.phrases[Math.floor(Math.random()*E.phrases.length)]}}
+  if(!txt)return;
+  bravoEl.innerHTML=''; const b=document.createElement('b'); b.textContent=txt; const sm=document.createElement('small'); sm.textContent=pal+' points';
+  bravoEl.append(b,sm); bravoEl.classList.remove('on'); void bravoEl.offsetWidth; bravoEl.classList.add('on');
+  clearTimeout(bravoT); bravoT=setTimeout(()=>bravoEl.classList.remove('on'),3800);
+}
 
 // ---------- minimap ----------
 const mm=$('#mini'), mx=mm.getContext('2d');
