@@ -556,14 +556,14 @@ function refreshNids(){ // recalcule la liste quand le joueur s'est assez dépla
 }
 const scoreEl=$('#score'), popEl=$('#pop');
 function showScore(){scoreEl.innerHTML=score+' <small>pts · '+nbNids+' nid'+(nbNids>1?'s':'')+' de poule</small>'}
-function popup(txt){const d=document.createElement('div');d.textContent=txt;popEl.append(d);setTimeout(()=>d.remove(),1100)}
+function popup(txt,ms=1100){const d=document.createElement('div');d.textContent=txt;d.style.animationDuration=ms+'ms';popEl.append(d);setTimeout(()=>d.remove(),ms)}
 function stepNids(dt){
   refreshNids();
   if(st===carS&&Math.abs(st.v)>1.5)nids.forEach((h,k)=>{
     if(nidHit.has(h.id)||Math.hypot(h.x-st.x,h.z-st.z)>h.r+1.0)return;
     nidHit.add(h.id); const avant=score; score+=NID.pts; nbNids++; showScore(); popup('+'+NID.pts+' 🕳️'); bravo(avant,score);
     nidMesh.setColorAt(k,NID_PRIS); nidMesh.instanceColor.needsUpdate=true;
-    nidT=0.35; st.v*=0.9; // secousse et petite perte de vitesse
+    nidT=0.35; st.v*=0.9; coffre.choc=true; // secousse et petite perte de vitesse
   });
   // secousse de la voiture (après step(), qui remet la position à plat)
   if(nidT>0){nidT=Math.max(0,nidT-dt); const k=nidT/0.35, w=Math.sin(nidT*60)*k;
@@ -571,6 +571,31 @@ function stepNids(dt){
   else if(st===carS){car.rotation.x=car.rotation.z=0}
 }
 showScore();
+
+// ---------- coffre qui ne ferme plus ----------
+// Le couvercle du coffre est articulé à l'avant (près de la lunette arrière). Fermé et verrouillé au début ;
+// passé K.coffre.points, la serrure lâche : les trous et les freinages l'ouvrent, il rebondit sans se refermer.
+const COF=K.coffre;
+const coffre=(()=>{
+  const piv=new THREE.Group(); piv.position.set(0,0.935,-1.25); car.add(piv);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.74,0.05,0.84),new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.35,metalness:.3}));
+  lid.position.set(0,0,-0.42); lid.castShadow=true; piv.add(lid);
+  return {piv,a:0,w:0,casse:false,v0:0};
+})();
+function stepCoffre(dt,choc){
+  const c=coffre;
+  if(COF&&!c.casse&&score>=COF.points){c.casse=true;setTimeout(()=>popup(COF.message,3000),700);c.w=5}
+  if(!c.casse){c.v0=st.v;return}
+  const acc=(st.v-c.v0)/Math.max(dt,1e-3); c.v0=st.v;           // décélération = le couvercle part vers l'avant et s'ouvre
+  if(choc)c.w+=4+Math.random()*3;                                 // nid de poule : gros coup
+  let f=-9*Math.cos(c.a)                                           // la gravité le referme
+        +Math.max(0,-acc)*0.6*Math.sign(st.v||1)                  // freinage
+        +(Math.random()-.5)*Math.abs(st.v)*0.9;                    // vibrations de la route
+  c.w+=f*dt; c.w*=Math.exp(-1.2*dt); c.a+=c.w*dt;
+  if(c.a<0){c.a=0;c.w=-c.w*0.55;if(c.w<0.4)c.w=0}                  // claque et rebondit : la serrure ne tient plus
+  if(c.a>1.25){c.a=1.25;c.w=-c.w*0.3}                              // butée grande ouverte
+  c.piv.rotation.x=c.a;
+}
 
 // ---------- félicitations par paliers ----------
 // Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
@@ -639,7 +664,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); coffre.choc=false;
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);

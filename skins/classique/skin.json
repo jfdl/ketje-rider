@@ -81,6 +81,11 @@
     "nid": "#5a4632"
   },
 
+  "coffre": {
+    "points": 100,
+    "message": "Oei ! Le coffre ne ferme plus… 🚗💨"
+  },
+
   "felicitations": {
     "paliers": [
       { "points": 10,   "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !" },
