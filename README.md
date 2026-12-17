@@ -87,6 +87,10 @@ python3 tools/fetch19.py land
 python3 tools/fetch19.py water      # tout arrive dans sources/ (ignoré par git)
 python3 tools/prep19.py             # -> data/world.json, data/t/, data/addresses.json
 python3 tools/prep_green.py         # -> data/g/ (+ met à jour data/world.json)
+python3 tools/fetch_hauteurs.py      # hauteurs des toits (urban.brussels, via WMS) -> sources/hauteurs/
+python3 tools/prep_hauteurs.py       # -> remplace les hauteurs dans data/t/ (à relancer après prep19)
+python3 tools/fetch_inventaire.py     # Inventaire du patrimoine (urban.brussels) -> sources/inventaire.json
+python3 tools/prep_facades.py        # -> data/f/ (style de façade par bâtiment ; à relancer après prep19)
 ```
 
 Pour une autre release d'Overture, changez `R=` dans `tools/fetch19.py`. Pour une autre ville, changez la bbox dans

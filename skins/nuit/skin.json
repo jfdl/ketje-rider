@@ -68,5 +68,10 @@
     "texte": "#f3efe6",
     "nid": "#f5d76e",
     "avion": "#ff6b5a"
+  },
+  "facades": {
+    "teinte": "#7d849c",
+    "vitre": "#ffcf66",
+    "reflet": "#fff0c0"
   }
 }
