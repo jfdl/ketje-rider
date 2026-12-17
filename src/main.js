@@ -5,13 +5,23 @@ import * as THREE from 'three';
 const $=s=>document.querySelector(s);
 const bar=$('#bar i'), lt=$('#lt'), busy=$('#busy');
 
-async function getJSON(url, onBytes){
-  const r=await fetch(url); if(!r.ok)throw new Error(url+' '+r.status);
-  if(!onBytes)return r.json();
-  const rd=r.body.getReader(); const parts=[]; let n=0;
-  for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); n+=value.length; onBytes(n);}
-  const buf=new Uint8Array(n); let o=0; for(const p of parts){buf.set(p,o);o+=p.length}
-  return JSON.parse(new TextDecoder().decode(buf));
+// Réessaie si la connexion est coupée (petit serveur local, réseau mobile…) ; une 404 échoue tout de suite.
+async function getJSON(url, onBytes, tries=4){
+  for(let a=1;;a++){
+    try{
+      const r=await fetch(url);
+      if(!r.ok){const e=new Error(url+' '+r.status);e.fatal=r.status<500;throw e}
+      if(!onBytes)return await r.json();
+      const rd=r.body.getReader(); const parts=[]; let n=0;
+      for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); n+=value.length; onBytes(n);}
+      const buf=new Uint8Array(n); let o=0; for(const p of parts){buf.set(p,o);o+=p.length}
+      return JSON.parse(new TextDecoder().decode(buf));
+    }catch(e){
+      if(e.fatal||a>=tries)throw e;
+      console.warn('Nouvel essai',a,url,e.message);
+      await new Promise(r=>setTimeout(r,300*a));
+    }
+  }
 }
 
 // ---------- skins ----------
@@ -367,6 +377,7 @@ const heli=new THREE.Group(); heli.visible=false; scene.add(heli);
   heli.userData={rotor,tail};
 }
 function toggleHeli(toCar){
+  if(st===heS&&casseHeli&&casseHeli.chute)return; // pas d'échappatoire pendant la chute
   if(st===carS&&!toCar){Object.assign(heS,{x:carS.x+Math.cos(carS.h)*4,z:carS.z-Math.sin(carS.h)*4,y:0,h:carS.h,vx:0,vz:0,vy:0,v:0});st=heS;heli.visible=true;}
   else if(st===heS){const hx=heS.x,hz=heS.z;st=carS;heli.visible=false;
     if(Math.hypot(carS.x-hx,carS.z-hz)>15)placeOnRoad(hx,hz,r=>r.c!==PED);}
@@ -476,27 +487,356 @@ qEl.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(results.
 $('#find').addEventListener('submit',e=>{e.preventDefault();pick(sel)});
 qEl.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==qEl){results=[];sugEl.innerHTML=''}},200));
 
+// ---------- cabine de la place Poelaert (clin d'œil à Dikkenek) ----------
+// Une cabine téléphonique sur la place Poelaert ; en s'approchant, Claudy y raconte son carjacking.
+const CAB=K.poelaert;
+const cabine=(()=>{if(!CAB)return null;
+  const P0={x:24,z:999}, nr=nearestRoad(P0.x,P0.z,r=>r.c!==PED,4); let x=P0.x,z=P0.z,ry=0;
+  if(nr){const [,rx,rz,dx,dz]=nr.d, L=Math.hypot(dx,dz)||1, o=nr.r.w/2+2.6; x=rx-dz/L*o; z=rz+dx/L*o; ry=Math.atan2(dx,dz)}
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; scene.add(g);
+  const frame=new THREE.MeshLambertMaterial({color:CAB.couleur}), glass=new THREE.MeshStandardMaterial({color:'#bfe0ef',transparent:true,opacity:.35,roughness:.1});
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+  for(const [px,pz] of [[-.55,-.55],[.55,-.55],[-.55,.55],[.55,.55]])add(new THREE.BoxGeometry(.1,2.3,.1),frame,px,1.15,pz);
+  add(new THREE.BoxGeometry(1.3,.22,1.3),frame,0,2.4,0); add(new THREE.BoxGeometry(1.2,.12,1.2),frame,0,.06,0);
+  for(const [w,d,px,pz] of [[1.1,.03,0,-.55],[.03,1.1,-.55,0],[.03,1.1,.55,0]])add(new THREE.BoxGeometry(w,1.9,d),glass,px,1.2,pz);
+  add(new THREE.BoxGeometry(.3,.45,.12),new THREE.MeshLambertMaterial({color:'#2a2a2a'}),0,1.4,-.47);
+  // panneau « TÉLÉPHONE » sur les 4 faces du toit
+  const c=document.createElement('canvas');c.width=256;c.height=48;const x2=c.getContext('2d');x2.fillStyle=CAB.couleur;x2.fillRect(0,0,256,48);x2.fillStyle='#fff';x2.font='bold 30px Arial';x2.textAlign='center';x2.textBaseline='middle';x2.fillText('TÉLÉPHONE',128,26);
+  const sign=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)});
+  for(let k=0;k<4;k++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.26,.22),sign);m.rotation.y=k*Math.PI/2;m.position.set(Math.sin(k*Math.PI/2)*.66,2.4,Math.cos(k*Math.PI/2)*.66);g.add(m)}
+  // icône 📞 qui flotte au-dessus, visible de loin
+  const ic=document.createElement('canvas');ic.width=ic.height=128;const i2=ic.getContext('2d');i2.fillStyle=K.interface.accent;i2.beginPath();i2.arc(64,64,60,0,7);i2.fill();i2.font='72px sans-serif';i2.textAlign='center';i2.textBaseline='middle';i2.fillText('📞',64,70);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(ic),depthTest:false}));sp.scale.set(3,3,1);sp.renderOrder=10;sp.position.set(x,6,z);scene.add(sp);
+  return {x,z,cx:P0.x,cz:P0.z,sp,t:0,vu:false,timers:[]};
+})();
+const appelEl=$('#appel');
+function stopAppel(){if(!cabine)return;cabine.timers.forEach(clearTimeout);cabine.timers=[];appelEl.classList.remove('on')}
+function lanceAppel(){
+  stopAppel(); appelEl.innerHTML=''; const h=document.createElement('b'); h.textContent=CAB.titre; appelEl.append(h);
+  const box=document.createElement('div'); appelEl.append(box); appelEl.classList.add('on');
+  let t=600; CAB.repliques.forEach(l=>{cabine.timers.push(setTimeout(()=>{const p=document.createElement('p');p.textContent=l;box.append(p);while(box.children.length>3)box.firstChild.remove()},t)); t+=Math.max(1800,l.length*55)});
+  cabine.timers.push(setTimeout(()=>appelEl.classList.remove('on'),t+3500));
+}
+if(cabine)appelEl.addEventListener('click',stopAppel);
+function stepCabine(dt){
+  if(!cabine)return; cabine.t+=dt; cabine.sp.position.y=6+Math.sin(cabine.t*2.5)*.4;
+  const d=Math.hypot(st.x-cabine.cx,st.z-cabine.cz); // distance au centre de la place
+  if(!cabine.vu&&d<75&&(st===carS||st.y<60)){cabine.vu=true;lanceAppel()}
+  else if(cabine.vu&&d>220){cabine.vu=false;stopAppel()} // on peut revenir l'écouter
+}
+
+// ---------- nids de poule ----------
+// Générés au hasard mais toujours aux mêmes endroits (graine = tronçon de rue), seulement autour du joueur.
+// Rouler dessus en voiture rapporte des points ; un nid déjà « pris » ne rapporte plus rien.
+const NID={densite:1/45, pts:10, rayon:160, max:1500};
+const nidHit=new Set(); let nids=[], nidSegs=new Set(), nidCx=1e9, nidCz=1e9, score=0, nbNids=0, nidT=0;
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nidGeo=(()=>{ // disque irrégulier, centre plus sombre
+  const r=rng(42), N=14, pos=[0,0,0], col=[.55,.55,.55], idx=[];
+  for(let k=0;k<N;k++){const a=k/N*Math.PI*2, d=.75+r()*.35; pos.push(Math.cos(a)*d,0,Math.sin(a)*d); col.push(1,1,1); idx.push(0,1+(k+1)%N,1+k)}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g})();
+const nidMat=flatMat('#ffffff',5); nidMat.vertexColors=true;
+const nidMesh=new THREE.InstancedMesh(nidGeo,nidMat,NID.max); nidMesh.count=0; nidMesh.receiveShadow=true; nidMesh.renderOrder=5; nidMesh.frustumCulled=false; scene.add(nidMesh);
+const NID_PRIS=new THREE.Color(K.routes.nidDePouleRebouche), NID_OK=new THREE.Color(K.routes.nidDePoule);
+function nidsFor(ri,i){ // nids d'un tronçon (route ri, point i)
+  const r=roads[ri], p=r.pts, ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3], L=Math.hypot(bx-ax,bz-az); if(L<2)return [];
+  const g=rng(ri*7919+i*131+1), n=Math.floor(L*NID.densite+g()), out=[], ux=(bx-ax)/L, uz=(bz-az)/L, lat=Math.max(0,r.w/2-0.9);
+  for(let k=0;k<n;k++){const t=g()*L, o=(g()*2-1)*lat, rad=.45+g()*.6;
+    out.push({id:ri+':'+i+':'+k, x:ax+ux*t-uz*o, z:az+uz*t+ux*o, r:rad, sx:rad*(.8+g()*.4), sz:rad*(.8+g()*.4), a:g()*6.28})}
+  return out;
+}
+const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _v=new THREE.Vector3(), _s=new THREE.Vector3(), _e=new THREE.Euler();
+function refreshNids(){ // recalcule la liste quand le joueur s'est assez déplacé
+  if(Math.hypot(st.x-nidCx,st.z-nidCz)<40)return; nidCx=st.x; nidCz=st.z;
+  const c=Math.ceil(NID.rayon/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC), segs=new Set(); nids=[];
+  for(let a=i-c;a<=i+c;a++)for(let b=j-c;b<=j+c;b++){const l=sgrid.get(gkey(a,b));if(!l)continue;
+    for(let k=0;k<l.length;k+=2){const ri=l[k],pi=l[k+1],key=ri*4096+pi; if(segs.has(key)||roads[ri].c===PED)continue; segs.add(key);
+      for(const h of nidsFor(ri,pi))if(nids.length<NID.max&&Math.hypot(h.x-st.x,h.z-st.z)<NID.rayon+30)nids.push(h)}}
+  nids.forEach((h,k)=>{_m.compose(_v.set(h.x,0.09,h.z),_q.setFromEuler(_e.set(0,h.a,0)),_s.set(h.sx,1,h.sz));nidMesh.setMatrixAt(k,_m);nidMesh.setColorAt(k,nidHit.has(h.id)?NID_PRIS:NID_OK)});
+  nidMesh.count=nids.length; nidMesh.instanceMatrix.needsUpdate=true; if(nidMesh.instanceColor)nidMesh.instanceColor.needsUpdate=true;
+}
+const scoreEl=$('#score'), popEl=$('#pop');
+let nbAvions=0, scoreHeli=0; // l'hélico a son propre compteur : il n'abîme pas la voiture
+const plur=(n,m)=>n+' '+m+(n>1?'s':'');
+function showScore(){
+  let h='🚗 '+score+' <small>pts · '+plur(nbNids,'nid')+' de poule</small>';
+  if(st===heS||scoreHeli||nbAvions){const d=casseHeli?casseHeli.n:0;
+    h+='<br>🚁 '+scoreHeli+' <small>pts · '+plur(nbAvions,'avion')+' évité'+(nbAvions>1?'s':'')+(d?' · état '+'💥'.repeat(d)+'▫️'.repeat(Math.max(0,5-d)):'')+'</small>'}
+  scoreEl.innerHTML=h;
+}
+function popup(txt,ms=1100){const d=document.createElement('div');d.textContent=txt;d.style.animationDuration=ms+'ms';popEl.append(d);setTimeout(()=>d.remove(),ms)}
+function stepNids(dt){
+  refreshNids();
+  if(st===carS&&Math.abs(st.v)>1.5)nids.forEach((h,k)=>{
+    if(nidHit.has(h.id)||Math.hypot(h.x-st.x,h.z-st.z)>h.r+1.0)return;
+    nidHit.add(h.id); const avant=score; score+=NID.pts; nbNids++; showScore(); popup('+'+NID.pts+' 🕳️'); bravo(avant,score);
+    nidMesh.setColorAt(k,NID_PRIS); nidMesh.instanceColor.needsUpdate=true;
+    nidT=0.35; st.v*=0.9; coffre.choc=true; // secousse et petite perte de vitesse
+  });
+  // secousse de la voiture (après step(), qui remet la position à plat)
+  if(nidT>0){nidT=Math.max(0,nidT-dt); const k=nidT/0.35, w=Math.sin(nidT*60)*k;
+    car.position.y=-0.12*k+0.06*w; car.rotation.x=0.05*w; car.rotation.z=0.04*Math.cos(nidT*47)*k}
+  else if(st===carS){car.rotation.x=car.rotation.z=0}
+}
+showScore();
+
+// ---------- coffre qui ne ferme plus ----------
+// Le couvercle du coffre est articulé à l'avant (près de la lunette arrière). Fermé et verrouillé au début ;
+// passé K.coffre.points, la serrure lâche : les trous et les freinages l'ouvrent, il rebondit sans se refermer.
+const COF=K.coffre;
+const coffre=(()=>{
+  const piv=new THREE.Group(); piv.position.set(0,0.935,-1.25); car.add(piv);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.74,0.05,0.84),new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.35,metalness:.3}));
+  lid.position.set(0,0,-0.42); lid.castShadow=true; piv.add(lid);
+  return {piv,a:0,w:0,casse:false,v0:0};
+})();
+function stepCoffre(dt,choc){
+  const c=coffre;
+  if(COF&&!c.casse&&score>=COF.points){c.casse=true;setTimeout(()=>popup(COF.message,3000),700);c.w=5}
+  if(!c.casse){c.v0=st.v;return}
+  const acc=(st.v-c.v0)/Math.max(dt,1e-3); c.v0=st.v;           // décélération = le couvercle part vers l'avant et s'ouvre
+  if(choc)c.w+=4+Math.random()*3;                                 // nid de poule : gros coup
+  let f=-9*Math.cos(c.a)                                           // la gravité le referme
+        +Math.max(0,-acc)*0.6*Math.sign(st.v||1)                  // freinage
+        +(Math.random()-.5)*Math.abs(st.v)*0.9;                    // vibrations de la route
+  c.w+=f*dt; c.w*=Math.exp(-1.2*dt); c.a+=c.w*dt;
+  if(c.a<0){c.a=0;c.w=-c.w*0.55;if(c.w<0.4)c.w=0}                  // claque et rebondit : la serrure ne tient plus
+  if(c.a>1.25){c.a=1.25;c.w=-c.w*0.3}                              // butée grande ouverte
+  c.piv.rotation.x=c.a;
+}
+
+// ---------- pare-chocs arrière qui se décroche ----------
+// Passé K.parechoc.points, le pare-chocs arrière ne tient plus que d'un côté : il pend, ballotte,
+// et chaque nid de poule le fait descendre un peu plus, jusqu'à traîner par terre.
+const PAR=K.parechoc;
+const parechoc=(()=>{
+  const m=car.children.find(o=>o.isMesh&&o.position.z<-2&&Math.abs(o.position.y-0.42)<0.01); if(!m)return null;
+  const piv=new THREE.Group(); piv.position.set(-0.9,0.42,-2.08); car.add(piv);
+  car.remove(m); m.position.set(0.9,0,0); piv.add(m);
+  return {piv,a:0,w:0,cible:0,casse:false};
+})();
+function stepParechoc(dt,choc){
+  const p=parechoc; if(!p)return;
+  if(PAR&&!p.casse&&score>=PAR.points){p.casse=true;p.cible=0.06;p.w=2;setTimeout(()=>popup(PAR.message,3000),700)}
+  if(!p.casse)return;
+  if(choc){p.cible=Math.min(0.19,p.cible+0.025);p.w+=1.5+Math.random()*1.5}  // chaque trou l'arrache un peu plus
+  p.w+=((p.cible-p.a)*60+(Math.random()-.5)*Math.abs(st.v)*1.5)*dt;           // ressort mou + vibrations
+  p.w*=Math.exp(-3*dt); p.a+=p.w*dt;
+  if(p.a>0.19){p.a=0.19;p.w=-p.w*0.2}                                            // touche la route
+  if(p.a<-0.03){p.a=-0.03;p.w=-p.w*0.3}                                          // cogne la carrosserie
+  p.piv.rotation.z=-p.a;
+}
+
+// ---------- phare arrière qui pend par les fils ----------
+// Passé K.phare.points, le feu arrière droit se décroche : il pend au bout de ses fils (pendule)
+// et se balance avec les accélérations, les virages et les nids de poule. Il reste allumé.
+const PHA=K.phare;
+const phare=(()=>{
+  const m=car.children.find(o=>o.isMesh&&o.position.z<-2&&o.position.x>0.5&&Math.abs(o.position.y-0.76)<0.01); if(!m)return null;
+  return {m,piv:null,L:0.3,th:0,thw:0,ph:0,phw:0,v0:0,h0:0,casse:false};
+})();
+function decrochePhare(p){
+  const {m}=p, y=m.position.y, x=m.position.x;
+  const trou=new THREE.Mesh(new THREE.BoxGeometry(.33,.1,.03),new THREE.MeshBasicMaterial({color:'#050505'})); trou.position.copy(m.position); car.add(trou);
+  p.piv=new THREE.Group(); p.piv.position.set(x,y-0.02,-2.2); car.add(p.piv);
+  car.remove(m); m.position.set(0,-p.L,0); p.piv.add(m);
+  const fil=new THREE.MeshBasicMaterial({color:'#111'});
+  for(const dx of [-.06,.06]){const f=new THREE.Mesh(new THREE.BoxGeometry(.012,p.L,.012),fil);f.position.set(dx,-p.L/2+0.03,0);p.piv.add(f)}
+  p.thw=3; p.phw=2;
+}
+function stepPhare(dt,choc){
+  const p=phare; if(!p)return;
+  if(PHA&&!p.casse&&score>=PHA.points){p.casse=true;decrochePhare(p);setTimeout(()=>popup(PHA.message,3000),700)}
+  if(!p.casse){p.v0=st.v;p.h0=st.h;return}
+  const acc=(st.v-p.v0)/Math.max(dt,1e-3), lat=st.v*(st.h-p.h0)/Math.max(dt,1e-3); p.v0=st.v; p.h0=st.h;
+  const g=9.8/p.L, n=Math.abs(st.v)*0.25;
+  if(choc){p.thw+=2+Math.random()*3;p.phw+=(Math.random()-.5)*8}
+  p.thw+=(-g*Math.sin(p.th)+acc/p.L*Math.cos(p.th)*0.5+(Math.random()-.5)*n)*dt;   // avant / arrière
+  p.phw+=(-g*Math.sin(p.ph)-lat/p.L*Math.cos(p.ph)*0.5+(Math.random()-.5)*n)*dt;   // gauche / droite (virages)
+  const k=Math.exp(-1.2*dt); p.thw*=k; p.phw*=k; p.th+=p.thw*dt; p.ph+=p.phw*dt;
+  if(p.th<0){p.th=0;p.thw=-p.thw*0.4}            // cogne contre la carrosserie
+  if(p.th>1.3){p.th=1.3;p.thw=-p.thw*0.4}
+  p.ph=Math.max(-1,Math.min(1,p.ph));
+  p.piv.rotation.set(p.th,0,p.ph);
+}
+
+// ---------- avions à éviter (en hélicoptère) ----------
+// En vol au-dessus des toits, des avions de ligne traversent Bruxelles, dans l'axe de Zaventem.
+// Ils visent la trajectoire de l'hélico : chaque avion évité rapporte des points (plus s'il est frôlé),
+// un avion touché en retire et secoue l'hélico.
+const AV=K.avions;
+const ZAV={x:9270,z:-6050};                                   // aéroport de Zaventem dans les coordonnées du jeu
+const AVC={altMin:30, delai:[5,9], max:3, vitesse:[70,85], T:11, frole:45, evite:130};
+const avions=[]; let avT=3, avChoc=0, avMode=false; const alerteEl=$('#alerte');
+const avMod=(()=>{ // un avion de ligne simplifié (≈ 38 m), modèle partagé
+  if(!AV)return null;
+  const blanc=new THREE.MeshLambertMaterial({color:AV.carrosserie}), bande=new THREE.MeshLambertMaterial({color:AV.bande}), gris=new THREE.MeshLambertMaterial({color:'#8a9099'}), vitre=new THREE.MeshBasicMaterial({color:'#1b2633'});
+  const g=new THREE.Group(), m=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);g.add(o);return o};
+  const fus=new THREE.CylinderGeometry(2,2,30,16); fus.rotateX(Math.PI/2); m(fus,blanc,0,0,0);
+  const nez=new THREE.SphereGeometry(2,16,10,0,Math.PI*2,0,Math.PI/2); nez.rotateX(Math.PI/2); nez.scale(1,1,1.8); m(nez,blanc,0,0,15);
+  const queue=new THREE.ConeGeometry(2,8,16); queue.rotateX(-Math.PI/2); m(queue,blanc,0,0.4,-19);
+  m(new THREE.BoxGeometry(0.2,0.6,30),bande,2.0,0.3,0); m(new THREE.BoxGeometry(0.2,0.6,30),bande,-2.0,0.3,0);
+  m(new THREE.BoxGeometry(0.1,0.5,1.4),vitre,1.3,1.0,15.6,0,0.5,0); m(new THREE.BoxGeometry(0.1,0.5,1.4),vitre,-1.3,1.0,15.6,0,-0.5,0);
+  const aile=new THREE.BoxGeometry(16,0.4,4.5); m(aile,blanc,9,-0.8,1,0,0.35,-0.05); m(aile,blanc,-9,-0.8,1,0,-0.35,0.05);
+  const st2=new THREE.BoxGeometry(6,0.25,2.4); m(st2,blanc,3.2,0.8,-19,0,0.3,0); m(st2,blanc,-3.2,0.8,-19,0,-0.3,0);
+  m(new THREE.BoxGeometry(0.4,6,3.6),bande,0,3.6,-19.5,-0.35,0,0);
+  const mot=new THREE.CylinderGeometry(0.9,0.8,3.4,12); mot.rotateX(Math.PI/2); m(mot,gris,6,-1.9,3); m(mot,gris,-6,-1.9,3);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  return g;
+})();
+function lanceAvion(){
+  const s=heS, sp=AVC.vitesse[0]+Math.random()*(AVC.vitesse[1]-AVC.vitesse[0]);
+  // cible : là où sera l'hélico dans T secondes, décalée un peu ; altitude proche de la sienne
+  const tx=s.x+s.vx*AVC.T+(Math.random()-.5)*24, tz=s.z+s.vz*AVC.T+(Math.random()-.5)*24, ty=Math.max(40,s.y+(Math.random()-.5)*10);
+  let a=Math.atan2(ZAV.x-tx,ZAV.z-tz)+(Math.random()-.5)*0.6; if(Math.random()<.5)a+=Math.PI; // vers ou depuis Zaventem
+  const dx=Math.sin(a), dz=Math.cos(a), vy=(Math.random()-.5)*3;
+  const o=avMod.clone(); o.rotation.order='YXZ'; o.rotation.y=a; o.rotation.x=-vy/sp; scene.add(o);
+  avions.push({o, x:tx-dx*sp*AVC.T, z:tz-dz*sp*AVC.T, y:ty-vy*AVC.T, dx, dz, vy, sp, dmin:1e9, passe:false, touche:false, t:0});
+}
+function heliDansAvion(p){ // hélico dans le repère de l'avion : fuselage, ailes, dérive (+ marge pour le rotor)
+  const rx=heS.x-p.x, ry=heS.y+1.5-p.y, rz=heS.z-p.z, lz=rx*p.dx+rz*p.dz, lx=rx*p.dz-rz*p.dx;
+  return (Math.abs(lz)<21&&Math.hypot(lx,ry)<6.5)||(Math.abs(lz-1)<6&&Math.abs(lx)<20&&Math.abs(ry+0.8)<4)||(Math.abs(lz+19)<5&&Math.abs(lx)<4&&ry>0&&ry<11);
+}
+const pioche=l=>l[Math.floor(Math.random()*l.length)];
+function stepAvions(dt){
+  if(!avMod)return;
+  const enVol=st===heS&&heS.y>AVC.altMin&&!casseHeli.chute;
+  if((st===heS)!==avMode){avMode=st===heS;showScore()}
+  if(enVol&&avions.length<AVC.max&&(avT-=dt)<=0){avT=AVC.delai[0]+Math.random()*(AVC.delai[1]-AVC.delai[0]);lanceAvion()}
+  for(let i=avions.length-1;i>=0;i--){const p=avions[i];
+    p.t+=dt; p.x+=p.dx*p.sp*dt; p.z+=p.dz*p.sp*dt; p.y+=p.vy*dt; p.o.position.set(p.x,p.y,p.z);
+    if(st===heS&&!p.passe){
+      const d=Math.hypot(heS.x-p.x,heS.y-p.y,heS.z-p.z); p.dmin=Math.min(p.dmin,d);
+      if(!p.touche&&!casseHeli.chute&&d<40&&heliDansAvion(p)){p.touche=true; const avant=scoreHeli; scoreHeli=Math.max(0,scoreHeli-AV.penalite);
+        const msg=abimeHeli(); showScore(); popup((avant>scoreHeli?'-'+(avant-scoreHeli)+' ':'')+'💥 '+msg,2600);
+        heS.vy=-10; heS.vx+=p.dx*12; heS.vz+=p.dz*12; avChoc=0.6}
+      if((heS.x-p.x)*p.dx+(heS.z-p.z)*p.dz<-25){p.passe=true; // l'avion est passé
+        if(!p.touche&&p.dmin<AVC.evite){const fr=p.dmin<AVC.frole, pts=fr?AV.pointsFrole:AV.pointsEvite, avant=score;
+          scoreHeli+=pts; nbAvions++; showScore(); popup('+'+pts+' ✈️ '+pioche(fr?AV.messages.frole:AV.messages.evite),2200)}}
+    }
+    if(p.t>2*AVC.T+6){scene.remove(p.o);avions.splice(i,1)}
+  }
+  if(!enVol&&st!==heS)avT=3;
+  // alerte : l'avion le plus menaçant (pas encore passé, à moins de 6 s), avec sa direction
+  let men=null, tmin=6;
+  if(st===heS&&heS.y>AVC.altMin*0.5)for(const p of avions){if(p.passe||p.touche)continue;const rx=heS.x-p.x,rz=heS.z-p.z,t=(rx*p.dx+rz*p.dz)/p.sp;if(t>0&&t<tmin){tmin=t;men=p}}
+  if(men){const rx=men.x-heS.x,rz=men.z-heS.z,b=Math.atan2(rx,rz)-heS.h,a=Math.atan2(Math.sin(b),Math.cos(b)),dy=men.y-heS.y;
+    const cote=Math.abs(a)<0.6?'devant':Math.abs(a)>2.5?'derrière':a>0?'à gauche':'à droite', haut=dy>6?', plus haut':dy<-6?', plus bas':', à ton altitude';
+    alerteEl.textContent='✈️ Avion '+cote+haut+' !'; alerteEl.classList.add('on'); alerteEl.classList.toggle('urgent',tmin<2.5)}
+  else alerteEl.classList.remove('on');
+  if(avChoc>0){avChoc=Math.max(0,avChoc-dt);const k=avChoc/0.6;heli.rotateZ(Math.sin(avChoc*45)*0.25*k);heli.rotateX(Math.cos(avChoc*37)*0.15*k)}
+}
+
+// ---------- l'hélico se casse petit à petit ----------
+// Chaque avion touché ajoute un dégât : 1 fumée, 2 patin qui pend, 3 rotor de queue arraché (l'hélico tourne),
+// 4 moteur en feu (il peine à monter), 5 panne totale : il tombe, s'écrase, puis le garagiste le répare.
+const casseHeli=(()=>{
+  const ch=heli.children, skid=ch.find(o=>o.isMesh&&o.geometry.type==='CylinderGeometry'&&o.position.x>0.9&&o.position.y<0.2);
+  let piv=null; if(skid){piv=new THREE.Group();piv.position.set(skid.position.x,skid.position.y,skid.position.z+1.8);heli.add(piv);}
+  const tail=heli.userData.tail;
+  return {n:0,skid,piv,tail,tailPos:tail.position.clone(),debris:null,sk:0,skw:0,chute:false,sol:0,fum:0,feu:0,rot:1};
+})();
+// fumée et flammes : petites sprites réutilisées
+const fumTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const fum=[], _w=new THREE.Vector3();
+function bouffee(feu){
+  let p=fum.find(f=>!f.on); if(!p){if(fum.length>=160)return; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false}));scene.add(sp);p={sp};fum.push(p)}
+  heli.localToWorld(_w.set((Math.random()-.5)*.4,feu?2.7:2.9,-1.3));
+  const n=casseHeli.n; p.on=true; p.t=0; p.feu=feu; p.max=feu?0.5:1.6+Math.random();
+  p.sp.position.copy(_w); p.v=new THREE.Vector3((Math.random()-.5)*1.5,feu?1.5:2+Math.random(),(Math.random()-.5)*1.5);
+  p.sp.material.color.set(feu?(Math.random()<.5?'#ffb020':'#ff5010'):n>=4?'#1a1a1a':n>=2?'#444':'#777'); p.sp.material.blending=feu?THREE.AdditiveBlending:THREE.NormalBlending; p.sp.visible=true;
+}
+function abimeHeli(){
+  const c=casseHeli; c.n=Math.min(5,c.n+1); const D=AV.degats||[];
+  if(c.n===2&&c.piv&&c.skid){heli.remove(c.skid);c.skid.position.set(0,0,-1.8);c.piv.add(c.skid);c.skw=-3}
+  if(c.n===3&&c.tail.parent===heli){heli.remove(c.tail);c.tail.position.copy(c.tailPos);heli.localToWorld(c.tail.position);c.tail.quaternion.copy(heli.quaternion);scene.add(c.tail);
+    c.debris={o:c.tail,v:new THREE.Vector3(heS.vx+(Math.random()-.5)*6,4,heS.vz+(Math.random()-.5)*6)}}
+  if(c.n===5)c.chute=true;
+  return D[c.n-1]||'Touché !';
+}
+function repareHeli(){
+  const c=casseHeli; c.n=0; c.chute=false; c.sol=0; c.rot=1; c.vf=0; c.sk=0; c.skw=0;
+  if(c.skid&&c.skid.parent===c.piv){c.piv.remove(c.skid);c.skid.position.set(c.piv.position.x,c.piv.position.y,c.piv.position.z-1.8);c.skid.rotation.set(Math.PI/2,0,0);heli.add(c.skid);c.piv.rotation.x=0}
+  if(c.tail.parent!==heli){c.tail.parent&&c.tail.parent.remove(c.tail);c.tail.position.copy(c.tailPos);c.tail.rotation.set(0,0,0);heli.add(c.tail)}
+  c.debris=null; heS.rot=1; showScore(); popup('🔧 '+(AV.reparation||'Réparé !'),3000);
+}
+function stepCasseHeli(dt){
+  const c=casseHeli;
+  // morceaux qui tombent (rotor de queue)
+  if(c.debris){const d=c.debris;d.v.y-=9.8*dt;d.o.position.addScaledVector(d.v,dt);d.o.rotation.x+=dt*9;d.o.rotation.z+=dt*5;if(d.o.position.y<0.2){d.o.position.y=0.2;d.v.set(0,0,0)}}
+  // fumée / flammes
+  const vis=heli.visible&&c.n>0;
+  if(vis){c.fum+=dt*[0,8,12,16,24,28][c.n];while(c.fum>1){c.fum--;bouffee(false)} if(c.n>=4){c.feu+=dt*18;while(c.feu>1){c.feu--;bouffee(true)}}}
+  for(const p of fum){if(!p.on)continue;p.t+=dt;const k=p.t/p.max;if(k>=1){p.on=false;p.sp.visible=false;continue}
+    p.sp.position.addScaledVector(p.v,dt);const sc=p.feu?0.8+k*0.8:1.2+k*(c.n>=4?6:4.5);p.sp.scale.set(sc,sc,1);p.sp.material.opacity=(p.feu?0.95:0.75)*(1-k*k)}
+  if(st!==heS||c.n===0)return;
+  // patin qui pend et ballotte
+  if(c.n>=2&&c.piv){c.skw+=((-0.55-c.sk)*25+(Math.random()-.5)*heS.v*2)*dt;c.skw*=Math.exp(-2*dt);c.sk+=c.skw*dt;c.piv.rotation.x=c.sk}
+  const air=heS.y>0.3;
+  // plus de rotor de queue : l'hélico tourne tout seul
+  if(c.n>=3&&air&&!c.chute)heS.h+=0.7*dt;
+  // moteur en feu : il peine à tenir l'altitude
+  if(c.n===4&&air)heS.vy-=5*dt;
+  // panne totale : le rotor s'arrête et l'hélico tombe
+  if(c.chute){
+    if(air){heS.rot=Math.max(0.15,heS.rot-dt*0.5);c.vf=(c.vf||4)+9*dt;heS.vy=-c.vf;heS.h+=1.8*dt} // chute libre, même en tirant sur le manche
+    else{ if(c.sol===0){c.sol=0.001;heS.vx=heS.vz=0;scoreHeli=Math.max(0,scoreHeli-(AV.penaliteCrash||0));showScore();popup('💥 '+(AV.crash||'Crash !'),3000);
+        for(let k=0;k<40;k++)bouffee(k%2===0)}
+      c.sol+=dt; heS.rot=0; if(c.sol>4)repareHeli()}
+  }
+}
+
+// ---------- félicitations par paliers ----------
+// Paliers et phrases dans le skin (felicitations) ; au-delà du dernier palier, une phrase au hasard tous les N points.
+const FEL=K.felicitations, bravoEl=$('#bravo'); let bravoT=null;
+function bravo(avant,apres){
+  if(!FEL)return; let txt=null, pal=0;
+  for(const p of FEL.paliers||[])if(avant<p.points&&apres>=p.points){txt=p.phrase;pal=p.points}
+  const E=FEL.ensuite, der=Math.max(0,...(FEL.paliers||[]).map(p=>p.points));
+  if(!txt&&E&&E.tous>0&&E.phrases?.length&&apres>der){const k=Math.floor((apres-der)/E.tous);
+    if(k>Math.floor((avant-der)/E.tous)&&k>0){pal=der+k*E.tous;txt=E.phrases[Math.floor(Math.random()*E.phrases.length)]}}
+  if(!txt)return;
+  bravoEl.innerHTML=''; const b=document.createElement('b'); b.textContent=txt; const sm=document.createElement('small'); sm.textContent=pal+' points';
+  bravoEl.append(b,sm); bravoEl.classList.remove('on'); void bravoEl.offsetWidth; bravoEl.classList.add('on');
+  clearTimeout(bravoT); bravoT=setTimeout(()=>bravoEl.classList.remove('on'),3800);
+}
+
 // ---------- minimap ----------
 const mm=$('#mini'), mx=mm.getContext('2d');
-const MZ=1.1; // px per metre
-function drawMini(){
+const MZ0=1.1, MZMIN=0.3; let MZ=MZ0; // px per metre, dézoome avec la vitesse et l'altitude
+function drawMini(com){
   const W=mm.width; mx.save(); mx.clearRect(0,0,W,W);
+  // zoom cible : plus on va vite (ou plus on vole haut), plus on voit loin ; lissé pour éviter les à-coups
+  const want=Math.max(MZMIN,MZ0/(1+Math.abs(st.v)/20+(st===heS?Math.max(0,st.y)/120:0)));
+  MZ+=(want-MZ)*0.08;
   mx.beginPath(); mx.arc(W/2,W/2,W/2,0,7); mx.clip();
   mx.fillStyle=K.minicarte.fond; mx.fillRect(0,0,W,W);
-  mx.translate(W/2,W/2); mx.rotate(Math.PI+st.h); mx.scale(MZ,MZ); mx.translate(-st.x,-st.z);
-  const rad=W/2/MZ+20, c=Math.ceil(rad/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC);
+  mx.translate(W/2,W/2); mx.scale(MZ,MZ); mx.translate(-st.x,-st.z); // nord en haut
+  const rad=W/2/MZ*Math.SQRT2+20, c=Math.ceil(rad/SC), i=Math.floor(st.x/SC), j=Math.floor(st.z/SC);
   const seen=new Set(); mx.lineCap=mx.lineJoin='round';
   const segs=[];
   for(let a=i-c;a<=i+c;a++)for(let b=j-c;b<=j+c;b++){const l=sgrid.get(gkey(a,b));if(!l)continue;for(let k=0;k<l.length;k+=2){const key=l[k]*4096+l[k+1];if(seen.has(key))continue;seen.add(key);segs.push(l[k],l[k+1])}}
+  const px1=1/MZ; // 1 pixel écran en mètres : garde les routes lisibles quand on dézoome
   for(const pass of [0,1]){
     for(let k=0;k<segs.length;k+=2){const r=roads[segs[k]],s=segs[k+1],p=r.pts;
-      mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3,r.w*1.3)+(pass?0:2.5);
+      mx.strokeStyle=pass?(r.c===PED?K.minicarte.pieton:K.minicarte.route):K.minicarte.bordure; mx.lineWidth=Math.max(3*px1,r.w*1.3)+(pass?0:2.5*px1);
       mx.beginPath();mx.moveTo(p[s],p[s+1]);mx.lineTo(p[s+2],p[s+3]);mx.stroke()}
   }
-  if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6,0,7);mx.fill()}
+  for(const p of avions){mx.save();mx.translate(p.x,p.z);mx.rotate(Math.PI-Math.atan2(p.dx,p.dz));mx.scale(px1,px1);mx.fillStyle=K.minicarte.avion;mx.strokeStyle='#fff';mx.lineWidth=2;mx.beginPath();mx.moveTo(0,-13);mx.lineTo(9,9);mx.lineTo(0,4);mx.lineTo(-9,9);mx.closePath();mx.fill();mx.stroke();mx.restore()}
+  mx.fillStyle=K.minicarte.nid; for(const h of nids)if(!nidHit.has(h.id)){mx.beginPath();mx.arc(h.x,h.z,Math.max(h.r,2.5*px1),0,7);mx.fill()}
+  if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6*px1,0,7);mx.fill()}
   mx.restore();
+  // flèche du joueur : la carte reste fixe, c'est la flèche qui tourne (avant = sin h, cos h)
+  mx.save(); mx.translate(W/2,W/2); mx.rotate(Math.PI-st.h);
   mx.fillStyle=K.interface.accent; mx.strokeStyle='#fff'; mx.lineWidth=3;
-  mx.beginPath(); mx.moveTo(W/2,W/2-14); mx.lineTo(W/2+10,W/2+10); mx.lineTo(W/2,W/2+5); mx.lineTo(W/2-10,W/2+10); mx.closePath(); mx.fill(); mx.stroke();
+  mx.beginPath(); mx.moveTo(0,-14); mx.lineTo(10,10); mx.lineTo(0,5); mx.lineTo(-10,10); mx.closePath(); mx.fill(); mx.stroke();
+  mx.restore();
+  // repère nord et nom de la commune
+  mx.font='bold 22px "Helvetica Neue",Arial,sans-serif'; mx.textAlign='center'; mx.textBaseline='middle';
+  mx.lineWidth=5; mx.strokeStyle=K.minicarte.fond; mx.fillStyle=K.minicarte.texte;
+  mx.strokeText('N',W/2,22); mx.fillText('N',W/2,22);
+  if(com){let f=26;do{mx.font=`bold ${f}px "Helvetica Neue",Arial,sans-serif`;f-=2}while(f>14&&mx.measureText(com).width>W*0.7);
+    mx.strokeText(com,W/2,W-44); mx.fillText(com,W/2,W-44)}
 }
 
 // ---------- start ----------
@@ -506,13 +846,15 @@ spawn();
 { // load the first tiles before showing the city
   const first=wantTiles(st.x,st.z,600);
   let done=0;
-  await Promise.all(first.map(t=>fetchTile(t).then(B=>{loaded.set(t.k,buildTile(t.i,t.j,B));done++;bar.style.width=(70+done/first.length*30)+'%'})));
+  // une tuile qui échoue malgré les essais ne bloque pas le démarrage : pump() la redemandera en jeu
+  await Promise.all(first.map(t=>fetchTile(t).then(B=>{loaded.set(t.k,buildTile(t.i,t.j,B))}).catch(e=>console.warn('Tuile',t.i,t.j,e)).finally(()=>{done++;bar.style.width=(70+done/first.length*30)+'%'})));
 }
 const spEl=$('#speed'), stEl=$('#street'); let lastName='', lastCom='', frame=0, com='Bruxelles';
 let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);
@@ -520,7 +862,7 @@ function loop(now){
   if(frame%20===0)pump();
   if(frame%2===0)buildOne();
   if(frame%3===0){
-    drawMini();
+    drawMini(com);
     spEl.innerHTML=Math.round(Math.abs(st.v)*3.6)+' <small>km/h'+(st===heS?' · '+Math.round(st.y)+' m':'')+'</small>';
     if(frame%30===0)com=communeAt(st.x,st.z);
     const nr=nearestRoad(st.x,st.z,r=>r.n>=0);

@@ -20,7 +20,9 @@
     "trottoir": "#6a6a76",
     "pieton": "#57505e",
     "chaussee": "#2c2d34",
-    "marquage": "#f5d76e"
+    "marquage": "#f5d76e",
+    "nidDePoule": "#0b0b0e",
+    "nidDePouleRebouche": "#55555f"
   },
   "batiments": {
     "murs": [
@@ -62,6 +64,9 @@
     "fond": "#2a2d36",
     "bordure": "#111",
     "route": "#6f7685",
-    "pieton": "#4b4f5c"
+    "pieton": "#4b4f5c",
+    "texte": "#f3efe6",
+    "nid": "#f5d76e",
+    "avion": "#ff6b5a"
   }
 }

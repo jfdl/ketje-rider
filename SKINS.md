@@ -35,6 +35,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `lumiere.soleil`, `lumiere.soleilIntensite` | couleur et force du soleil (qui fait les ombres) |
 | `lumiere.exposition` | luminosité générale de l'image |
 | `routes.trottoir`, `routes.pieton`, `routes.chaussee`, `routes.marquage` | trottoirs, rues piétonnes, asphalte, lignes blanches |
+| `routes.nidDePoule`, `routes.nidDePouleRebouche` | nids de poule, et couleur d'un nid déjà pris (comme rebouché) |
 | `batiments.murs` | liste de couleurs de façades, tirées au hasard pour chaque bâtiment |
 | `batiments.toits` | liste de couleurs de toits plats |
 | `batiments.toitsTuiles` | couleur des toits des petites maisons (moins de 9 m) |
@@ -46,7 +47,18 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
 | `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
-| `minicarte.fond`, `bordure`, `route`, `pieton` | la mini-carte |
+| `minicarte.fond`, `bordure`, `route`, `pieton`, `texte`, `nid`, `avion` | la mini-carte (`texte` : nom de la commune et repère N ; `nid` : nids de poule pas encore pris ; `avion` : avions en approche) |
+| `coffre.points`, `message` | score à partir duquel le coffre de la voiture ne ferme plus, et message affiché à ce moment. Mettre `"coffre": null` pour garder un coffre qui tient |
+| `parechoc.points`, `message` | score à partir duquel le pare-chocs arrière se décroche, et message affiché à ce moment. Mettre `"parechoc": null` pour le garder en place |
+| `phare.points`, `message` | score à partir duquel un feu arrière se décroche et pend par ses fils, et message affiché à ce moment. Mettre `"phare": null` pour le garder en place |
+| `avions.carrosserie`, `bande` | couleurs des avions de ligne qui traversent le ciel quand on vole en hélicoptère. Mettre `"avions": null` pour ne pas en avoir |
+| `avions.pointsEvite`, `pointsFrole`, `penalite`, `penaliteCrash` | points de l'hélico (compteur séparé de la voiture) : avion évité (passé à moins de 130 m), frôlé (moins de 45 m), points perdus à chaque avion touché et au crash |
+| `avions.messages.evite`, `frole` | phrases tirées au hasard quand un avion est évité ou frôlé |
+| `avions.degats` | 5 messages, un par avion touché : l'hélico se casse petit à petit (fumée, patin, rotor de queue, moteur en feu, panne totale) |
+| `avions.crash`, `reparation` | messages au crash et quand l'hélico est réparé, 4 secondes après |
+| `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
+| `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |
+| `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |
 | `monuments` | nom du fichier JS des modèles de monuments dans le dossier du skin (voir §4) |
 | `monumentsEnPlus` | liste de monuments à ajouter à la carte (voir §5) |
 
