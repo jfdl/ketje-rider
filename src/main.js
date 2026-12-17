@@ -486,6 +486,44 @@ qEl.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(results.
 $('#find').addEventListener('submit',e=>{e.preventDefault();pick(sel)});
 qEl.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==qEl){results=[];sugEl.innerHTML=''}},200));
 
+// ---------- cabine de la place Poelaert (clin d'œil à Dikkenek) ----------
+// Une cabine téléphonique sur la place Poelaert ; en s'approchant, Claudy y raconte son carjacking.
+const CAB=K.poelaert;
+const cabine=(()=>{if(!CAB)return null;
+  const P0={x:24,z:999}, nr=nearestRoad(P0.x,P0.z,r=>r.c!==PED,4); let x=P0.x,z=P0.z,ry=0;
+  if(nr){const [,rx,rz,dx,dz]=nr.d, L=Math.hypot(dx,dz)||1, o=nr.r.w/2+2.6; x=rx-dz/L*o; z=rz+dx/L*o; ry=Math.atan2(dx,dz)}
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; scene.add(g);
+  const frame=new THREE.MeshLambertMaterial({color:CAB.couleur}), glass=new THREE.MeshStandardMaterial({color:'#bfe0ef',transparent:true,opacity:.35,roughness:.1});
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+  for(const [px,pz] of [[-.55,-.55],[.55,-.55],[-.55,.55],[.55,.55]])add(new THREE.BoxGeometry(.1,2.3,.1),frame,px,1.15,pz);
+  add(new THREE.BoxGeometry(1.3,.22,1.3),frame,0,2.4,0); add(new THREE.BoxGeometry(1.2,.12,1.2),frame,0,.06,0);
+  for(const [w,d,px,pz] of [[1.1,.03,0,-.55],[.03,1.1,-.55,0],[.03,1.1,.55,0]])add(new THREE.BoxGeometry(w,1.9,d),glass,px,1.2,pz);
+  add(new THREE.BoxGeometry(.3,.45,.12),new THREE.MeshLambertMaterial({color:'#2a2a2a'}),0,1.4,-.47);
+  // panneau « TÉLÉPHONE » sur les 4 faces du toit
+  const c=document.createElement('canvas');c.width=256;c.height=48;const x2=c.getContext('2d');x2.fillStyle=CAB.couleur;x2.fillRect(0,0,256,48);x2.fillStyle='#fff';x2.font='bold 30px Arial';x2.textAlign='center';x2.textBaseline='middle';x2.fillText('TÉLÉPHONE',128,26);
+  const sign=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)});
+  for(let k=0;k<4;k++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.26,.22),sign);m.rotation.y=k*Math.PI/2;m.position.set(Math.sin(k*Math.PI/2)*.66,2.4,Math.cos(k*Math.PI/2)*.66);g.add(m)}
+  // icône 📞 qui flotte au-dessus, visible de loin
+  const ic=document.createElement('canvas');ic.width=ic.height=128;const i2=ic.getContext('2d');i2.fillStyle=K.interface.accent;i2.beginPath();i2.arc(64,64,60,0,7);i2.fill();i2.font='72px sans-serif';i2.textAlign='center';i2.textBaseline='middle';i2.fillText('📞',64,70);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(ic),depthTest:false}));sp.scale.set(3,3,1);sp.renderOrder=10;sp.position.set(x,6,z);scene.add(sp);
+  return {x,z,cx:P0.x,cz:P0.z,sp,t:0,vu:false,timers:[]};
+})();
+const appelEl=$('#appel');
+function stopAppel(){if(!cabine)return;cabine.timers.forEach(clearTimeout);cabine.timers=[];appelEl.classList.remove('on')}
+function lanceAppel(){
+  stopAppel(); appelEl.innerHTML=''; const h=document.createElement('b'); h.textContent=CAB.titre; appelEl.append(h);
+  const box=document.createElement('div'); appelEl.append(box); appelEl.classList.add('on');
+  let t=600; CAB.repliques.forEach(l=>{cabine.timers.push(setTimeout(()=>{const p=document.createElement('p');p.textContent=l;box.append(p);while(box.children.length>3)box.firstChild.remove()},t)); t+=Math.max(1800,l.length*55)});
+  cabine.timers.push(setTimeout(()=>appelEl.classList.remove('on'),t+3500));
+}
+if(cabine)appelEl.addEventListener('click',stopAppel);
+function stepCabine(dt){
+  if(!cabine)return; cabine.t+=dt; cabine.sp.position.y=6+Math.sin(cabine.t*2.5)*.4;
+  const d=Math.hypot(st.x-cabine.cx,st.z-cabine.cz); // distance au centre de la place
+  if(!cabine.vu&&d<75&&(st===carS||st.y<60)){cabine.vu=true;lanceAppel()}
+  else if(cabine.vu&&d>220){cabine.vu=false;stopAppel()} // on peut revenir l'écouter
+}
+
 // ---------- nids de poule ----------
 // Générés au hasard mais toujours aux mêmes endroits (graine = tronçon de rue), seulement autour du joueur.
 // Rouler dessus en voiture rapporte des points ; un nid déjà « pris » ne rapporte plus rien.
@@ -586,7 +624,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt);
+  stepNids(dt); stepCabine(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   renderer.render(scene,camera);

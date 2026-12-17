@@ -81,6 +81,20 @@
     "nid": "#5a4632"
   },
 
+  "poelaert": {
+    "couleur": "#c8102e",
+    "titre": "📞 Cabine téléphonique, place Poelaert — Claudy Focan appelle sa maman",
+    "repliques": [
+      "« Où tu sors ou j'te sors, mais va falloir prendre une décision ! »",
+      "« Maman, Claudy à l'appareil. Dis, je viens de me faire carjacker ! »",
+      "« Je dis : je viens de me faire carjacker !!! On a volé l'auto… »",
+      "« Non, je n'ai rien su faire ! J'ai tâché de courir derrière, qu'est-ce que tu veux faire… »",
+      "« Je suis écœuré ! »",
+      "« Mais non, tes lunettes… Qu'est-ce que tu veux, m'man ? Mais non, dans la boîte à gants. La boîte à gants, elle est restée dans la voiture, hein… »",
+      "« Quelle violence. »"
+    ]
+  },
+
   "monuments": "monuments.js",
   "monumentsEnPlus": []
 }
