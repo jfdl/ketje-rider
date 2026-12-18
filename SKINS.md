@@ -38,6 +38,9 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `routes.nidDePoule`, `routes.nidDePouleRebouche` | nids de poule, et couleur d'un nid déjà pris (comme rebouché) |
 | `batiments.murs` | liste de couleurs de façades, tirées au hasard pour chaque bâtiment |
 | `batiments.toits` | liste de couleurs de toits plats |
+| `facades.styles.<style>` | couleurs de façade (une variante tirée au hasard) pour les bâtiments repris à l'Inventaire du patrimoine d'urban.brussels. Styles : `neoclassique`, `eclectique`, `artnouveau`, `artdeco`, `moderniste`, `beauxarts`, `neoflamand`, `beton`, `pittoresque` |
+| `facades.pierre`, `cadre`, `vitre`, `reflet`, `fer`, `accent`, `bois` | détails dessinés sur ces façades : pierre blanche, châssis, vitres, ferronneries, sgraffites Art nouveau, colombages |
+| `facades.teinte` | assombrit ou colore toutes ces façades (ex. la nuit) ; `facades.actif: false` les désactive |
 | `batiments.toitsTuiles` | couleur des toits des petites maisons (moins de 9 m) |
 | `fenetres.image` | image PNG/JPG d'une travée de façade, dans le dossier du skin (voir plus bas). `null` = fenêtre dessinée avec les couleurs suivantes |
 | `fenetres.mur`, `socle`, `cadre`, `vitre`, `reflet` | couleurs de la fenêtre dessinée |
@@ -60,6 +63,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `fritkot.reparations.coffre`, `parechoc`, `phare`, `rien`, `dejaVenu` | messages quand on s'arrête devant un fritkot : pièce réparée, rien à réparer, fritkot déjà utilisé |
 | `chantiers.cone`, `barriere`, `panneau`, `feu`, `minicarte` | couleurs des chantiers réels : cônes, rayures des barrières, bord des panneaux, feu clignotant, triangle sur la mini-carte |
 | `chantiers.titre`, `demo` | nom de la mission de livraison et libellé du chantier de démonstration |
+| `bestioles.fricadelle`, `chicon`, `moule` | les bestioles qui animent la ville : fricadelles volantes (`viande`, `grille`, `ailes`, `sauce`), chicons volants à hélice (`blanc`, `pointe`, `feuilles`), moules qui marchent sur les trottoirs (`coquille`, `nacre`, `chair`, `pattes`). `nombre` = combien autour du joueur ; `attrape` (fricadelle, chicon) et `ecrase` (moule) = messages affichés au hasard. Mettre `"bestioles": null` pour les retirer, ou `"nombre": 0` pour une seule espèce |
 | `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
 | `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |
 | `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |
