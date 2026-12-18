@@ -6,11 +6,10 @@ Un skin change l'apparence de Ketje Rider sans toucher au moteur. Il vit dans `s
 
 1. Copiez `skins/nuit/` en `skins/monskin/` (le nom du dossier : lettres, chiffres, `-` ou `_`).
 2. Ouvrez `skins/monskin/skin.json` et changez les couleurs.
-3. Ajoutez `"monskin"` à la liste de `skins/index.json` pour qu'il apparaisse dans le menu.
-4. Lancez le jeu en local (`python3 -m http.server`) et ouvrez `http://localhost:8000/?skin=monskin`.
+3. Lancez le jeu en local (`python3 -m http.server`) et ouvrez `http://localhost:8000/?skin=monskin`.
 
-Le skin choisi est **fusionné par-dessus `classique`** : tout ce que vous ne mettez pas dans votre `skin.json`
-garde la valeur du skin Classique. Un skin peut donc ne faire que 3 lignes :
+Le skin choisi est **fusionné par-dessus `voxel`**, le skin du jeu (l'ambiance Jour) : tout ce que vous ne mettez pas dans votre `skin.json`
+garde la valeur du skin Voxel. Le menu du jeu ne propose que Jour (`voxel`) et Nuit (`nuit`) ; les autres skins s'ouvrent avec `?skin=<nom>`. Un skin peut donc ne faire que 3 lignes :
 
 ```json
 {
@@ -19,11 +18,11 @@ garde la valeur du skin Classique. Un skin peut donc ne faire que 3 lignes :
 }
 ```
 
-Les tableaux (par exemple la liste des couleurs de murs) remplacent entièrement ceux de Classique, ils ne s'ajoutent pas.
+Les tableaux (par exemple la liste des couleurs de murs) remplacent entièrement ceux de Voxel, ils ne s'ajoutent pas.
 
 ## 2. Tout ce qu'on peut régler dans `skin.json`
 
-Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : [`skins/classique/skin.json`](skins/classique/skin.json).
+Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : [`skins/voxel/skin.json`](skins/voxel/skin.json).
 
 | Clé | Ce que ça change |
 |---|---|
@@ -86,7 +85,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
 | `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |
 | `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |
-| `voxel.actif` | rendu « voxel » : textures en gros pixels (briques, pierre, pavés, dalles, tuiles), toits à deux pans, bord des quais, arbres en cubes, et autour du joueur corniches, cordons, appuis de fenêtre, linteaux, balcons, lampadaires, passants et péniches. Voir le skin [`voxel`](skins/voxel/skin.json) |
+| `voxel.actif` | rendu « voxel » (activé dans le skin de base ; `false` le coupe) : textures en gros pixels (briques, pierre, pavés, dalles, tuiles), toits à deux pans, bord des quais, arbres en cubes, et autour du joueur corniches, cordons, appuis de fenêtre, linteaux, balcons, lampadaires, passants et péniches. |
 | `voxel.pixels` | nombre de gros pixels sur la largeur d'une travée de façade (4 m). Moins = plus « pixel art » |
 | `voxel.rayon`, `voxel.refaireApres` | rayon en mètres autour du joueur où les détails en relief sont construits, et distance à parcourir avant de les reconstruire |
 | `voxel.balcons` | part des bâtiments qui ont des balcons (0 à 1) |
@@ -112,7 +111,7 @@ Elle est multipliée par la couleur du mur : dessinez-la en clair (blanc = coule
 
 ## 4. Modèles des monuments
 
-Les monuments sont dessinés par du code three.js dans [`skins/classique/monuments.js`](skins/classique/monuments.js) :
+Les monuments sont dessinés par du code three.js dans [`skins/voxel/monuments.js`](skins/voxel/monuments.js) :
 une fonction par type (`atomium`, `tower`, `manneken`, `flag`, `arch`, `basilica`, `justice`).
 
 Pour changer un ou plusieurs monuments dans votre skin :
@@ -121,7 +120,7 @@ Pour changer un ou plusieurs monuments dans votre skin :
 "monuments": "monuments.js"
 ```
 
-et créez `skins/monskin/monuments.js` avec **seulement les types que vous redessinez** (les autres viennent de Classique) :
+et créez `skins/monskin/monuments.js` avec **seulement les types que vous redessinez** (les autres viennent de Voxel) :
 
 ```js
 export default {
@@ -168,10 +167,10 @@ Pour trouver `x` et `z` : en mètres depuis la Grand-Place, `x` vers l'est et `z
 Depuis une latitude/longitude : `x = (lon - 4.3525) * 70 287`, `z = -(lat - 50.8467) * 110 574`.
 
 Pour ajouter un monument **à tous les skins**, mettez-le plutôt dans `data/monuments.json` et sa fonction dans
-`skins/classique/monuments.js`. `hide` y liste les bâtiments à cacher (`[x, z, rayon, collision 0/1]`) quand un monument
+`skins/voxel/monuments.js`. `hide` y liste les bâtiments à cacher (`[x, z, rayon, collision 0/1]`) quand un monument
 les remplace, et `tint` les zones de façades colorées (`[x, z, rayon, "nomDePalette"]`).
 
 ## 6. Partager son skin
 
-Faites un fork, ajoutez votre dossier dans `skins/` et son nom dans `skins/index.json`, puis ouvrez une pull request.
+Faites un fork, ajoutez votre dossier dans `skins/`, puis ouvrez une pull request.
 Merci de n'utiliser que des images et des modèles que vous avez le droit de partager, sans logo ni marque déposée.

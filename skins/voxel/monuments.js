@@ -1,4 +1,4 @@
-// Modèles 3D des monuments du skin « Classique ».
+// Modèles 3D des monuments du skin de base « voxel » (communs à Jour et Nuit).
 // Chaque fonction reçoit un objet `ctx` :
 //   ctx.THREE     la bibliothèque three.js
 //   ctx.g         le groupe (THREE.Group) déjà placé à la position du monument (L.x, L.z) et tourné de L.ry

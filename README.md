@@ -40,7 +40,7 @@ livrer un cornet de l'autre côté d'une fermeture avant la fin du chrono. Sourc
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
 
-Rendu « voxel » : `?skin=voxel` (ou le menu « Skin ») pour Bruxelles en petits blocs à l'heure dorée, avec briques, pavés, balcons, lampadaires et reflets dans le canal.
+Le jeu est en rendu « voxel » : Bruxelles en petits blocs à l'heure dorée, avec briques, pavés, balcons, lampadaires et reflets dans le canal. Le menu « Ambiance » en bas de l'écran passe de jour à nuit (ou `?skin=nuit` dans l'adresse).
 
 ![Le canal en rendu voxel](docs/voxel-canal.png)
 
@@ -55,19 +55,19 @@ est rangé dans le dossier [`skins/`](skins/). Un skin, c'est un dossier avec un
 
 ```
 skins/
-  index.json          liste des skins proposés dans le menu
-  classique/          le skin d'origine, complet : sert de base à tous les autres
+  index.json          ambiances proposées dans le menu (Jour, Nuit)
+  voxel/              le skin du jeu (Jour), complet : sert de base à tous les autres
     skin.json
     monuments.js      modèles 3D des monuments
-  nuit/               exemple : Bruxelles de nuit, uniquement des couleurs
+  nuit/               Bruxelles de nuit, uniquement des couleurs et des lumières
     skin.json
 ```
 
-Pour essayer un skin : `?skin=nuit` à la fin de l'adresse, ou le menu « Skin » en bas à droite.
+Pour essayer un skin : `?skin=monskin` à la fin de l'adresse. Le menu du jeu ne propose que Jour et Nuit.
 
 👉 Le guide complet est dans **[SKINS.md](SKINS.md)**.
 
-![Skin nuit](docs/skin-nuit.png)
+![Ambiance nuit](docs/skin-nuit.png)
 
 ## Lancer le jeu chez soi
 
