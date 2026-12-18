@@ -80,6 +80,8 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `circulation.voix.texte`, `dire`, `langue`, `debit`, `hauteur` | la voix off de l'accident : texte affiché, texte prononcé par la synthèse vocale du navigateur, langue de la voix (`nl-BE`, `fr-BE`…), vitesse et hauteur |
 | `circulation.voix.audio` | un fichier son (mp3, ogg…) dans le dossier du skin, joué à la place de la synthèse vocale : pour enregistrer sa propre voix |
 | `circulation.klaxons`, `bloquees`, `accident` | ce que disent les voitures bloquées, le bandeau « {n} voitures bloquées par toi » (singulier, pluriel) et le mot sous la voix off |
+| `chantiers.cone`, `barriere`, `panneau`, `feu`, `minicarte` | couleurs des chantiers réels : cônes, rayures des barrières, bord des panneaux, feu clignotant, triangle sur la mini-carte |
+| `chantiers.titre`, `demo` | nom de la mission de livraison et libellé du chantier de démonstration |
 | `bestioles.fricadelle`, `chicon`, `moule` | les bestioles qui animent la ville : fricadelles volantes (`viande`, `grille`, `ailes`, `sauce`), chicons volants à hélice (`blanc`, `pointe`, `feuilles`), moules qui marchent sur les trottoirs (`coquille`, `nacre`, `chair`, `pattes`). `nombre` = combien autour du joueur ; `attrape` (fricadelle, chicon) et `ecrase` (moule) = messages affichés au hasard. Mettre `"bestioles": null` pour les retirer, ou `"nombre": 0` pour une seule espèce |
 | `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
 | `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |

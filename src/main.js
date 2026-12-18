@@ -1,6 +1,7 @@
 // Ketje Rider — moteur du jeu (three.js). Licence MIT, voir LICENSE.
 // Les couleurs, textures et modèles des monuments viennent du dossier skins/ : voir SKINS.md.
 import * as THREE from 'three';
+import {initChantiers} from './chantiers.js';
 import {creePoney,stepPoney,animePoney} from './poney.js';
 import {Radio} from './radio.js';
 import {setupGarage} from './tuning.js';
@@ -47,6 +48,7 @@ async function loadSkin(){
 const R=await getJSON('data/world.json',n=>{bar.style.width=Math.min(70,n/2.25e6*70)+'%';lt.textContent='Chargement des rues… '+(n/1e6).toFixed(1)+' Mo'});
 Object.assign(R,await getJSON('data/monuments.json'));
 const FRITS=await getJSON('data/fritkots.json').catch(()=>[]); // [[nom,x,z]] depuis OpenStreetMap (tools/fetch_fritkots.py)
+const CHANTIERS=await getJSON('data/chantiers.json',null,2).catch(()=>null); // chantiers réels (tools/fetch_chantiers.py) ; facultatif
 // ---------- skin ----------
 const {skin:K,builders:BUILD,name:SKIN}=await loadSkin();
 if(K.monumentsEnPlus)R.landmarks=[...R.landmarks,...K.monumentsEnPlus];
@@ -1149,6 +1151,13 @@ function avanceVoiture(c,ds){
   }
   poseVoiture(c);
 }
+function barriereDevant(x,z){ // collisions fixes hors bâtiments (barrières de chantier, monuments)
+  const i=Math.floor(x/CC),j=Math.floor(z/CC);
+  for(const t of statics){if(x<t.x0||x>t.x1||z<t.z0||z>t.z1||!t.edges)continue;const E=t.edges;
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const l=t.grid.get(gkey(a,b));if(!l)continue;
+      for(const id of l){const o=id*5;if(segDist(x,z,E[o],E[o+1],E[o+2],E[o+3])[0]<2.2)return true}}}
+  return false;
+}
 function fumeeVoiture(x,z,n){
   for(let i=0;i<n;i++){let p=fum.find(f=>!f.on);
     if(!p){if(fum.length>=160)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false}));scene.add(sp);p={sp};fum.push(p)}
@@ -1185,6 +1194,8 @@ function stepTrafic(dt){
     c.par=c.v<0.8?par:null;
     if(c.par&&c.par!==JOUEUR){if((c.bloque+=dt)>4){c.ghost=2.5;c.bloque=0}}else c.bloque=0;   // deux voitures nez à nez : l'une finit par passer
     c.ghost-=dt;
+    if(c.v>1&&(c.bar=(c.bar||0)-dt)<=0){c.bar=0.25;                 // rue barrée (chantier) devant : demi-tour
+      if(barriereDevant(c.x+fx*7,c.z+fz*7)){const a=c.k;c.k=a+c.dir;c.dir=-c.dir;c.s=Math.max(0,c.L-c.s);c.v*=0.3;poseVoiture(c);continue}}
     avanceVoiture(c,c.v*dt);
   }
   // épaves : glissent en tournant, butent sur les murs
@@ -1377,6 +1388,10 @@ function bandeau(txt,sous){
   clearTimeout(bravoT); bravoT=setTimeout(()=>bravoEl.classList.remove('on'),4200);
 }
 
+// ---------- chantiers réels et mission « Les frites refroidissent » (src/chantiers.js) ----------
+const chantiers=initChantiers({THREE,scene,data:CHANTIERS,skin:K.chantiers,statics,gkey,CC,getSt:()=>st,carS,car,pin,bandeau,$,
+  teleport(x,z,h){if(st===heS)toggleHeli(true);Object.assign(carS,{x,z,h,v:0,steer:0});camInit=false;$('#hbtn').textContent='🚁 Hélicoptère';pump()}});
+
 // ---------- minimap ----------
 const mm=$('#mini'), mx=mm.getContext('2d');
 const MZ0=1.1, MZMIN=0.3; let MZ=MZ0; // px per metre, dézoome avec la vitesse et l'altitude
@@ -1405,6 +1420,7 @@ function drawMini(com){
       mx.font='14px sans-serif';mx.fillText('🍟',0,1);
       if(MZ>0.5){mx.font='bold 13px "Helvetica Neue",Arial,sans-serif';mx.lineWidth=4;mx.strokeStyle=K.minicarte.fond;mx.fillStyle=K.minicarte.texte;mx.strokeText(K.fritkot.etiquette,0,21);mx.fillText(K.fritkot.etiquette,0,21)}
       mx.restore()}}
+  chantiers.drawMini(mx,px1,rad,st);
   mx.fillStyle=K.minicarte.nid; for(const h of nids)if(!nidHit.has(h.id)){mx.beginPath();mx.arc(h.x,h.z,Math.max(h.r,2.5*px1),0,7);mx.fill()}
   if(trafic)for(const c of trafic.cars){if(c.etat==='off'||Math.abs(c.x-st.x)>rad||Math.abs(c.z-st.z)>rad)continue; // voitures
     mx.save();mx.translate(c.rx,c.rz);mx.rotate(-c.rh);const w=Math.max(2,4*px1);mx.fillStyle=c.etat==='epave'?'#ff9a00':'#'+c.col.getHexString();mx.strokeStyle='#14181f';mx.lineWidth=px1;
@@ -1440,7 +1456,7 @@ function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else if(st===poS)stepPo(dt/n);else step(dt/n);}
   if(st===poS)animePoney(poney,poS,dt,poEtat);
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); garage.update(dt);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); garage.update(dt); chantiers.step(dt);
   stepTrafic(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
