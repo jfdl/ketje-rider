@@ -27,6 +27,14 @@ Le **garage** (🎨) change la peinture de la voiture (bleu à éclair jaune, ro
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
 
+Rendu « voxel » : `?skin=voxel` (ou le menu « Skin ») pour Bruxelles en petits blocs à l'heure dorée, avec briques, pavés, balcons, lampadaires et reflets dans le canal.
+
+![Le canal en rendu voxel](docs/voxel-canal.png)
+
+Mode photo : `?pos=x,z` place la voiture (en mètres depuis la Grand-Place, x vers l'est, z vers le sud) et `?photo=x,y,z,cx,cy,cz` fixe la caméra en (x,y,z), tournée vers (cx,cy,cz), sans l'interface.
+
+Qualité d'image : menu « Image » en bas de l'écran (`auto`, `haute`, `normale`, `basse`), ou dans l'adresse avec `?qualite=basse`. En `auto`, le jeu démarre en haute qualité sur ordinateur et baisse tout seul la résolution si l'image rame.
+
 ## Créer un skin
 
 Tout l'habillage du jeu (couleurs du ciel, des façades, des routes, de la voiture, textures des fenêtres, modèles 3D des monuments)
@@ -70,6 +78,7 @@ three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
 | `src/tuning.js` | garage : livrées, motifs dessinés, jantes, aileron, néons, sono ; panneaux garage et autoradio |
 | `src/radio.js` | autoradio : synthé Web Audio qui génère les morceaux, radios en direct, playlist de fichiers perso |
 | `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
+| `decouvrir/` | page de présentation du jeu (statique, sans dépendance) : https://oldl.github.io/ketje-rider/decouvrir/ |
 | `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |
 | `data/t/{i}_{j}.json` | bâtiments par tuile de 1 km (chargées autour du joueur) |
 | `data/g/{i}_{j}.json` | parcs, forêts, terrains, eau et arbres par tuile |

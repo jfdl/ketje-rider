@@ -3,13 +3,17 @@
   "auteur": "Ketje Rider",
   "description": "Le look d'origine : maquette urbaine, façades claires, ciel bleu.",
 
-  "ciel": "#bcd4e6",
-  "brouillard": [200, 1150],
+  "ciel": "#3f86d4",
+  "brouillard": [220, 1300],
   "sol": "#a39c8c",
   "lumiere": {
-    "ciel": "#dbe8f5", "sol": "#8a8070", "intensite": 1.25,
-    "soleil": "#fff3e0", "soleilIntensite": 2.4,
-    "exposition": 1.05
+    "horizon": "#d3e0ea",
+    "ciel": "#dfe6ee", "sol": "#8a8070", "intensite": 0.8,
+    "environnement": 0.5,
+    "soleil": "#ffe8c6", "soleilIntensite": 2.6,
+    "soleilHauteur": 38, "soleilAzimut": 225,
+    "ombrePied": 3.5, "ombrePiedForce": 0.4,
+    "exposition": 0.95
   },
 
   "routes": {
