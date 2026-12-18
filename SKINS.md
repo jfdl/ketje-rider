@@ -72,6 +72,15 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `felicitations.paliers` | phrases affichées quand le score atteint un palier : liste de `{ "points": 100, "phrase": "…" }` |
 | `felicitations.ensuite.tous`, `phrases` | au-delà du dernier palier, une phrase tirée au hasard tous les `tous` points. Mettre `"felicitations": null` pour ne rien afficher |
 | `poelaert.couleur`, `titre`, `repliques` | la cabine téléphonique de la place Poelaert (clin d'œil à *Dikkenek*) : couleur, titre de la bulle et répliques affichées une à une. Mettre `"poelaert": null` pour la retirer |
+| `voxel.actif` | rendu « voxel » : textures en gros pixels (briques, pierre, pavés, dalles, tuiles), toits à deux pans, bord des quais, arbres en cubes, et autour du joueur corniches, cordons, appuis de fenêtre, linteaux, balcons, lampadaires, passants et péniches. Voir le skin [`voxel`](skins/voxel/skin.json) |
+| `voxel.pixels` | nombre de gros pixels sur la largeur d'une travée de façade (4 m). Moins = plus « pixel art » |
+| `voxel.rayon`, `voxel.refaireApres` | rayon en mètres autour du joueur où les détails en relief sont construits, et distance à parcourir avant de les reconstruire |
+| `voxel.balcons` | part des bâtiments qui ont des balcons (0 à 1) |
+| `voxel.paves`, `joint`, `asphalte`, `quai`, `pierre`, `fer` | couleurs des pavés et de leurs joints, de l'asphalte des grands axes, du bord des quais, des corniches et des garde-corps |
+| `voxel.lampadaire.mat`, `lumiere`, `intensite`, `voxel.lampadaireEcart` | lampadaires : couleur du mât, de la lanterne, force de la lumière, distance entre deux lampadaires d'un même côté |
+| `voxel.passantsEcart`, `voxel.bateaux`, `voxel.bateauxMax` | distance moyenne entre deux passants, couleurs des coques et nombre maximum de péniches autour du joueur |
+| `voxel.reflets`, `refletsResolution`, `vagues` | reflets des façades dans l'eau (0 = coupés), résolution de l'image reflétée (0.5 = moitié de l'écran), force des vaguelettes. Coupés en qualité `basse` |
+| `voxel.toitsMaxHauteur`, `toitsMaxLargeur` | toits à deux pans seulement sur les bâtiments plus bas et plus étroits que ces valeurs (en mètres) |
 | `monuments` | nom du fichier JS des modèles de monuments dans le dossier du skin (voir §4) |
 | `monumentsEnPlus` | liste de monuments à ajouter à la carte (voir §5) |
 
