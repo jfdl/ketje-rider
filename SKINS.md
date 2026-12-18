@@ -56,6 +56,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `nature.pelouse`, `foret`, `terrain`, `eau`, `eauReflet`, `tronc` | parcs, bois, terrains de sport, canal et étangs, troncs d'arbres |
 | `nature.feuillage` | couleur des arbres en TSL : `[base, variation]` pour `teinte`, `saturation`, `luminosite` (0 à 1) |
 | `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
+| `garage.livrees` | livrées proposées dans le garage : `nom`, `carrosserie`, `motif` (`eclair`, `bandes`, `flammes`, `tricolore`, `damier` ou vide), `couleurMotif`, `neon` (couleur ou vide), `jantes`, `aileron` et `sono` (vrai par défaut) |
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
 | `interface.accent`, `encre`, `fondChargement` | couleur d'accent (boutons, repère), texte, écran de chargement |
 | `minicarte.fond`, `bordure`, `route`, `pieton`, `texte`, `nid`, `avion` | la mini-carte (`texte` : nom de la commune et repère N ; `nid` : nids de poule pas encore pris ; `avion` : avions en approche) |

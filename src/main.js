@@ -1,6 +1,8 @@
 // Ketje Rider — moteur du jeu (three.js). Licence MIT, voir LICENSE.
 // Les couleurs, textures et modèles des monuments viennent du dossier skins/ : voir SKINS.md.
 import * as THREE from 'three';
+import {Radio} from './radio.js';
+import {setupGarage} from './tuning.js';
 {
 const $=s=>document.querySelector(s);
 const bar=$('#bar i'), lt=$('#lt'), busy=$('#busy');
@@ -448,6 +450,7 @@ const car=new THREE.Group(); scene.add(car);
   const glass=new THREE.MeshStandardMaterial({color:K.voiture.vitres,roughness:.1,metalness:.6});
   const light=new THREE.MeshBasicMaterial({color:K.voiture.phares}), rear=new THREE.MeshBasicMaterial({color:K.voiture.feuxArriere});
   const box=(w,h,l,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);b.position.set(x,y,z);b.castShadow=true;car.add(b);return b};
+  car.userData.paint=paint;
   box(1.78,0.62,4.1,paint,0,0.62,0);
   box(1.56,0.55,2.0,glass,0,1.2,-0.25);
   box(1.6,0.08,1.9,paint,0,1.5,-0.25);
@@ -480,7 +483,7 @@ const spawn=()=>POS.length>=2?placeOnRoad(POS[0],POS[1],r=>r.c!==PED,POS[2],POS[
 const keys={};
 const map={ArrowUp:'up',KeyW:'up',KeyZ:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',KeyQ:'left',ArrowRight:'right',KeyD:'right',Space:'brake'};
 let camMode=0, camInit=false;
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=map[e.code];if(k){keys[k]=1;e.preventDefault()} if(e.code==='KeyC')camMode=(camMode+1)%3; if(e.code==='KeyH'){toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère'} if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX'){keys.sink=1;e.preventDefault()} if(e.code==='KeyR'){spawn();pin.visible=false}});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=map[e.code];if(k){keys[k]=1;e.preventDefault()} if(e.code==='KeyC')camMode=(camMode+1)%3; if(e.code==='KeyH'){toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère'} if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX'){keys.sink=1;e.preventDefault()} if(e.code==='KeyR'){spawn();pin.visible=false}});
 addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=0; if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX')keys.sink=0});
 $('#hbtn').addEventListener('click',()=>{toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère';$('#hbtn').blur()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
@@ -838,6 +841,11 @@ function stepPhare(dt,choc){
   p.ph=Math.max(-1,Math.min(1,p.ph));
   p.piv.rotation.set(p.th,0,p.ph);
 }
+
+
+// ---------- garage (tuning) et autoradio : voir src/tuning.js et src/radio.js ----------
+const radio=new Radio();
+const garage=setupGarage({THREE,car,coffre,K,radio,$});
 
 // ---------- avions à éviter (en hélicoptère) ----------
 // En vol au-dessus des toits, des avions de ligne traversent Bruxelles, dans l'axe de Zaventem.
@@ -1224,7 +1232,7 @@ let last=performance.now(); const perf={t:0,n:-60};
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); garage.update(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   if(DET&&frame%10===5)DET(st.x,st.z,loaded.values(),roadsNear(st.x,st.z));
