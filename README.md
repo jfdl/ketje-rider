@@ -5,24 +5,50 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 **▶ Jouer : https://jfdl.github.io/ketje-rider/**
 
-Fork de [oldl/ketje-rider](https://github.com/oldl/ketje-rider), avec en plus : nids de poule à points, avions à éviter en hélicoptère, fritkots (vraies friteries d'OpenStreetMap) qui réparent la voiture, mini-carte nord en haut, félicitations bruxelloises, voiture qui se déglingue et la cabine de Claudy place Poelaert.
+Fork de [oldl/ketje-rider](https://github.com/oldl/ketje-rider). Les ajouts faits ici (nids de poule, avions, fritkots, voiture qui se déglingue…) ont été proposés au projet d'origine et y ont été intégrés.
 
 ![L'hélicoptère devant l'Atomium](docs/helico-atomium.png)
 
 ![En voiture dans les rues de Bruxelles](docs/apercu.png)
+
+![Pralinette, le poney ailé, au-dessus des toits](docs/poney-vol.png)
 
 ## Commandes
 
 | Touche | Action |
 |---|---|
 | ↑ ↓ ← → ou Z Q S D (W A S D) | conduire |
-| Espace | frein (en hélico : monter) |
-| Maj ou X | descendre (hélico) |
+| Espace | frein (en hélico : monter ; à dos de poney : battre des ailes) |
+| Maj ou X | descendre (hélico, poney) |
 | H | voiture ⇄ hélicoptère |
+| P | voiture ⇄ poney ailé |
 | C | changer de caméra |
 | R | retour au départ |
+| L | mission « Les frites refroidissent » |
+| G | garage : livrée, motif, néons, aileron, sono |
+| N | allumer la radio / station suivante |
+| M | morceau suivant |
+| K | couper / remettre les bruitages (klaxons, accidents, voix off) |
+
+Le **garage** (🎨) change la peinture de la voiture (bleu à éclair jaune, rose bonbon, flammes, Diables rouges…), ajoute des néons sous la caisse, un aileron et une sono dans le coffre ouvert qui bat au rythme des basses. L'**autoradio** (📻) a quatre stations de morceaux originaux générés en direct par le navigateur (Fritkot FM, Radio Manneken, Techno Tour & Taxis, Chicon Chill), des radios belges en direct (Studio Brussel, MNM, StuBru UNTZ, Radio 1) et « Ma playlist » pour écouter tes propres fichiers audio (ils restent sur ton appareil).
+
+Des voitures circulent dans les rues : mets-toi en travers pour les bloquer (elles klaxonnent), mais ne les percute pas trop vite… *Ja ma Nee tich!*
+
+## Chantiers réels
+
+Les chantiers en cours viennent de Bruxelles Mobilité (« Chantiers et incidents », CC0). Une rue fermée dans les deux sens
+est barrée pour de vrai dans le jeu : il faut faire le détour. La mission **« Les frites refroidissent »** (touche L) demande de
+livrer un cornet de l'autre côté d'une fermeture avant la fin du chrono. Source, champs et mise à jour : [DONNEES-CHANTIERS.md](DONNEES-CHANTIERS.md).
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
+
+Le jeu est en rendu « voxel » : Bruxelles en petits blocs à l'heure dorée, avec briques, pavés, balcons, lampadaires et reflets dans le canal. Le menu « Ambiance » en bas de l'écran passe de jour à nuit (ou `?skin=nuit` dans l'adresse).
+
+![Le canal en rendu voxel](docs/voxel-canal.png)
+
+Mode photo : `?pos=x,z` place la voiture (en mètres depuis la Grand-Place, x vers l'est, z vers le sud) et `?photo=x,y,z,cx,cy,cz` fixe la caméra en (x,y,z), tournée vers (cx,cy,cz), sans l'interface.
+
+Qualité d'image : menu « Image » en bas de l'écran (`auto`, `haute`, `normale`, `basse`), ou dans l'adresse avec `?qualite=basse`. En `auto`, le jeu démarre en haute qualité sur ordinateur et baisse tout seul la résolution si l'image rame.
 
 ## Créer un skin
 
@@ -31,19 +57,19 @@ est rangé dans le dossier [`skins/`](skins/). Un skin, c'est un dossier avec un
 
 ```
 skins/
-  index.json          liste des skins proposés dans le menu
-  classique/          le skin d'origine, complet : sert de base à tous les autres
+  index.json          ambiances proposées dans le menu (Jour, Nuit)
+  voxel/              le skin du jeu (Jour), complet : sert de base à tous les autres
     skin.json
     monuments.js      modèles 3D des monuments
-  nuit/               exemple : Bruxelles de nuit, uniquement des couleurs
+  nuit/               Bruxelles de nuit, uniquement des couleurs et des lumières
     skin.json
 ```
 
-Pour essayer un skin : `?skin=nuit` à la fin de l'adresse, ou le menu « Skin » en bas à droite.
+Pour essayer un skin : `?skin=monskin` à la fin de l'adresse. Le menu du jeu ne propose que Jour et Nuit.
 
 👉 Le guide complet est dans **[SKINS.md](SKINS.md)**.
 
-![Skin nuit](docs/skin-nuit.png)
+![Ambiance nuit](docs/skin-nuit.png)
 
 ## Lancer le jeu chez soi
 
@@ -64,11 +90,17 @@ three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
 |---|---|
 | `index.html` | page, interface (HUD, recherche, mini-carte), styles |
 | `src/main.js` | moteur : chargement des tuiles, routes, bâtiments, physique voiture/hélico, caméra, recherche d'adresse |
+| `src/chantiers.js` | chantiers réels (cônes, barrières, panneaux, collisions) et mission « Les frites refroidissent » |
+| `src/poney.js` | Pralinette, le poney ailé : modèle, galop, petit vol |
+| `src/tuning.js` | garage : livrées, motifs dessinés, jantes, aileron, néons, sono ; panneaux garage et autoradio |
+| `src/radio.js` | autoradio : synthé Web Audio qui génère les morceaux, radios en direct, playlist de fichiers perso |
 | `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
+| `decouvrir/` | page de présentation du jeu (statique, sans dépendance) : https://oldl.github.io/ketje-rider/decouvrir/ |
 | `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |
 | `data/t/{i}_{j}.json` | bâtiments par tuile de 1 km (chargées autour du joueur) |
 | `data/g/{i}_{j}.json` | parcs, forêts, terrains, eau et arbres par tuile |
 | `data/addresses.json` | adresses pour la recherche (chargé au premier clic dans la barre) |
+| `data/chantiers.json` | chantiers rapprochés des rues du jeu, avec date de collecte et mission (`tools/fetch_chantiers.py`) |
 | `data/monuments.json` | position et type des monuments, bâtiments masqués (`hide`) et zones de couleurs spéciales (`tint`) |
 | `tools/` | scripts Python qui régénèrent `data/` à partir d'Overture Maps |
 
@@ -89,6 +121,10 @@ python3 tools/fetch19.py land
 python3 tools/fetch19.py water      # tout arrive dans sources/ (ignoré par git)
 python3 tools/prep19.py             # -> data/world.json, data/t/, data/addresses.json
 python3 tools/prep_green.py         # -> data/g/ (+ met à jour data/world.json)
+python3 tools/fetch_hauteurs.py      # hauteurs des toits (urban.brussels, via WMS) -> sources/hauteurs/
+python3 tools/prep_hauteurs.py       # -> remplace les hauteurs dans data/t/ (à relancer après prep19)
+python3 tools/fetch_inventaire.py     # Inventaire du patrimoine (urban.brussels) -> sources/inventaire.json
+python3 tools/prep_facades.py        # -> data/f/ (style de façade par bâtiment ; à relancer après prep19)
 ```
 
 Pour une autre release d'Overture, changez `R=` dans `tools/fetch19.py`. Pour une autre ville, changez la bbox dans
@@ -102,5 +138,5 @@ Gardez les skins dans leur dossier, et n'ajoutez pas de logos ou de marques dép
 ## Licences
 
 - **Code** (`index.html`, `src/`, `skins/`, `tools/`) : [MIT](LICENSE).
-- **Données** (`data/`) : rues, bâtiments, espaces verts © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) et Overture Maps Foundation, sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; adresses © Région de Bruxelles-Capitale, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Détails dans [data/LICENSE.md](data/LICENSE.md).
+- **Données** (`data/`) : rues, bâtiments, espaces verts © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) et Overture Maps Foundation, sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; adresses © Région de Bruxelles-Capitale, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ; chantiers Bruxelles Mobilité, CC0. Détails dans [data/LICENSE.md](data/LICENSE.md).
 - [three.js](https://threejs.org) : MIT.
