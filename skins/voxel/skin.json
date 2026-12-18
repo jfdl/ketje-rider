@@ -1,12 +1,9 @@
 {
-  "nom": "Voxel",
+  "nom": "Jour",
   "auteur": "Ketje Rider",
-  "description": "Bruxelles en petits blocs à l'heure dorée : briques et pavés en gros pixels, soleil rasant, corniches, balcons et lampadaires autour du joueur, reflets dans le canal.",
+  "description": "Le skin de Ketje Rider : Bruxelles en petits blocs à l'heure dorée (briques et pavés en gros pixels, soleil rasant, corniches, balcons et lampadaires autour du joueur, reflets dans le canal). Le skin Nuit et les skins de la communauté sont fusionnés par-dessus.",
   "ciel": "#3f7fd0",
-  "brouillard": [
-    260,
-    1300
-  ],
+  "brouillard": [260, 1300],
   "sol": "#d8cfbb",
   "lumiere": {
     "horizon": "#ecd3ae",
@@ -18,105 +15,301 @@
     "soleilIntensite": 4.2,
     "soleilHauteur": 21,
     "soleilAzimut": 238,
-    "haloSoleil": 1.2,
     "ombrePied": 2.5,
     "ombrePiedForce": 0.5,
+    "exposition": 1.05,
+    "haloSoleil": 1.2,
     "halo": 0.22,
-    "haloSeuil": 0.92,
-    "exposition": 1.05
+    "haloSeuil": 0.92
   },
   "routes": {
     "trottoir": "#d9d1c4",
     "pieton": "#e6dccb",
     "chaussee": "#f0e8dc",
-    "marquage": "#efe9dc"
+    "marquage": "#efe9dc",
+    "nidDePoule": "#1c1a19",
+    "nidDePouleRebouche": "#8a8379"
   },
   "batiments": {
-    "murs": [
-      "#b4583a",
-      "#9e4a32",
-      "#c46a45",
-      "#8a4330",
-      "#d9c7a3",
-      "#e8dcc4",
-      "#a9553c",
-      "#c98b62",
-      "#7e3f2e",
-      "#e1d3b8"
-    ],
-    "toits": [
-      "#4a4c53",
-      "#3f434a",
-      "#5a524c"
-    ],
+    "murs": ["#b4583a", "#9e4a32", "#c46a45", "#8a4330", "#d9c7a3", "#e8dcc4", "#a9553c", "#c98b62", "#7e3f2e", "#e1d3b8"],
+    "toits": ["#4a4c53", "#3f434a", "#5a524c"],
     "toitsTuiles": "#9a4f38"
   },
+  "fenetres": {
+    "image": null,
+    "mur": "#ffffff",
+    "socle": "#e6e1d8",
+    "cadre": "#d8d2c6",
+    "vitre": "#46505c",
+    "reflet": "#6b7785"
+  },
   "facades": {
+    "actif": true,
+    "teinte": "#ffffff",
+    "pierre": "#ece5d6",
+    "cadre": "#efeae0",
+    "vitre": "#3d4752",
+    "reflet": "#65717e",
+    "fer": "#2c3e35",
+    "accent": "#c9a24a",
+    "bois": "#4a3326",
     "styles": {
-      "neoclassique": [
-        "#efe6d4",
-        "#e3d4b8",
-        "#d9cdb8"
-      ],
-      "eclectique": [
-        "#a24b33",
-        "#8a4433",
-        "#b8603d",
-        "#e1d0b0"
-      ],
-      "artnouveau": [
-        "#e6d6b8",
-        "#d4a878",
-        "#b76a45"
-      ],
-      "artdeco": [
-        "#e2d6bc",
-        "#c9b896",
-        "#a65e3c"
-      ],
-      "moderniste": [
-        "#ece8de",
-        "#d6d2c8",
-        "#c9aa76"
-      ],
-      "beauxarts": [
-        "#ebe1cb",
-        "#dfd2b8"
-      ],
-      "neoflamand": [
-        "#963f2b",
-        "#a84d33",
-        "#82382a"
-      ],
-      "beton": [
-        "#aaa69c",
-        "#bdb5a6"
-      ],
-      "pittoresque": [
-        "#efe6d2",
-        "#e5dac4"
-      ]
+      "neoclassique": ["#efe6d4", "#e3d4b8", "#d9cdb8"],
+      "eclectique": ["#a24b33", "#8a4433", "#b8603d", "#e1d0b0"],
+      "artnouveau": ["#e6d6b8", "#d4a878", "#b76a45"],
+      "artdeco": ["#e2d6bc", "#c9b896", "#a65e3c"],
+      "moderniste": ["#ece8de", "#d6d2c8", "#c9aa76"],
+      "beauxarts": ["#ebe1cb", "#dfd2b8"],
+      "neoflamand": ["#963f2b", "#a84d33", "#82382a"],
+      "beton": ["#aaa69c", "#bdb5a6"],
+      "pittoresque": ["#efe6d2", "#e5dac4"]
     }
+  },
+  "palettes": {
+    "gp": ["#4a3f33", "#6b5638", "#c7a457", "#3c3a37", "#8a6d3f", "#5b4a36"],
+    "royal": ["#ece6d6", "#e6dfcc"]
   },
   "nature": {
     "pelouse": "#79a352",
     "foret": "#4a7436",
+    "terrain": "#8cc061",
     "eau": "#24506e",
+    "eauReflet": "#cfe6ff",
+    "tronc": "#5a4636",
     "feuillage": {
-      "teinte": [
-        0.22,
-        0.07
-      ],
-      "saturation": [
-        0.45,
-        0.15
-      ],
-      "luminosite": [
-        0.17,
-        0.09
-      ]
+      "teinte": [0.22, 0.07],
+      "saturation": [0.45, 0.15],
+      "luminosite": [0.17, 0.09]
     }
   },
+  "voiture": {
+    "carrosserie": "#d91f1a",
+    "sombre": "#1b1e24",
+    "vitres": "#28323e",
+    "phares": "#fff8d8",
+    "feuxArriere": "#ff2a1a"
+  },
+  "garage": {
+    "livrees": [
+      {
+        "nom": "Bleu éclair",
+        "carrosserie": "#1f5fe0",
+        "motif": "eclair",
+        "couleurMotif": "#ffd21f",
+        "neon": "#22e4ff",
+        "jantes": "#ffd21f"
+      },
+      {
+        "nom": "Rose bonbon",
+        "carrosserie": "#ff4fa8",
+        "motif": "bandes",
+        "couleurMotif": "#ffffff",
+        "neon": "#ff3cc7",
+        "jantes": "#ffffff"
+      },
+      {
+        "nom": "Rose éclair",
+        "carrosserie": "#ff5fb4",
+        "motif": "eclair",
+        "couleurMotif": "#ffe23a",
+        "neon": "#b04bff",
+        "jantes": "#e8e8ee"
+      },
+      {
+        "nom": "Noir flammes",
+        "carrosserie": "#141418",
+        "motif": "flammes",
+        "couleurMotif": "#ff8a1a",
+        "neon": "#ff5a1a",
+        "jantes": "#c9ced6"
+      },
+      {
+        "nom": "Diables rouges",
+        "carrosserie": "#c8102e",
+        "motif": "tricolore",
+        "couleurMotif": "#fdda24",
+        "neon": "#fdda24",
+        "jantes": "#111111"
+      },
+      {
+        "nom": "Vert fluo damier",
+        "carrosserie": "#7dff2e",
+        "motif": "damier",
+        "couleurMotif": "#111111",
+        "neon": "#7dff2e",
+        "jantes": "#111111"
+      }
+    ]
+  },
+  "helicoptere": {
+    "carrosserie": "#1d4f9a",
+    "sombre": "#22262c",
+    "vitres": "#9fc3e0",
+    "derive": "#f3f3f3"
+  },
+  "poney": {
+    "nom": "Pralinette",
+    "robe": "#f7a9cf",
+    "criniere": "#6a35a8",
+    "criniereClair": "#8c54c9",
+    "oreilles": "#f08cb8",
+    "sabots": "#d77fae",
+    "ailes": "#fbd3e6",
+    "yeux": "#2a8fc4",
+    "marque": "#e2a34a",
+    "marqueTrait": "#9a5a1c",
+    "etincelle": "#9b5fd6",
+    "vitesseGalop": 13,
+    "vitesseVol": 17,
+    "montee": 6,
+    "plane": 1.6,
+    "plafond": 45
+  },
+  "interface": {
+    "accent": "#e2231a",
+    "encre": "#14181f",
+    "fondChargement": "#f3efe6"
+  },
+  "minicarte": {
+    "fond": "#d9d3c5",
+    "bordure": "#9b927f",
+    "route": "#ffffff",
+    "pieton": "#efe6d4",
+    "texte": "#14181f",
+    "nid": "#5a4632",
+    "avion": "#1d4f9a"
+  },
+  "coffre": {
+    "points": 100,
+    "message": "Oei ! Le coffre ne ferme plus… 🚗💨"
+  },
+  "parechoc": {
+    "points": 200,
+    "message": "Allei ! Le pare-chocs arrière se fait la malle…"
+  },
+  "phare": {
+    "points": 300,
+    "message": "Potverdekke ! Le phare arrière ne tient plus que par les fils…"
+  },
+  "avions": {
+    "carrosserie": "#f4f4f2",
+    "bande": "#1d4f9a",
+    "pointsEvite": 20,
+    "pointsFrole": 50,
+    "penalite": 50,
+    "messages": {
+      "evite": ["Évité ! Allez djos, va atterrir à Zaventem !", "Encore un qui survole Bruxelles…", "Pas au-dessus de ma maison, hein !", "Évité ! La route du canal, c'est par là !"],
+      "frole": ["Frôlé ! Amai, j'ai senti le kérosène !", "Oei oei oei… c'était moins une, djos !", "Godverdomme, il m'a rasé les pales !"]
+    },
+    "degats": ["Touché ! Ça commence à fumer…", "Oei ! Le patin se fait la malle…", "Le rotor de queue est parti ! Ça tourne, ça tourne…", "Le moteur prend feu ! Pose-toi, fieu !", "Panne totale ! Accroche-toi, ça va faire mal !"],
+    "penaliteCrash": 100,
+    "crash": "Crash ! Quelle violence.",
+    "reparation": "Le garagiste de la rue Haute a tout recollé. Avec du papier collant."
+  },
+  "fritkot": {
+    "etiquette": "Fritkot",
+    "murs": "#f3ead2",
+    "enseigne": "#f2c230",
+    "texte": "#c8102e",
+    "auvent": "#c8102e",
+    "cornet": "#f4f1ea",
+    "reparations": {
+      "phare": "Une frite, une mayo et un bout de papier collant : le phare est recollé !",
+      "parechoc": "Le patron a ressorti sa caisse à outils : le pare-chocs tient de nouveau !",
+      "coffre": "Entre deux cornets, on t'a réparé la serrure du coffre. Smakelijk !"
+    },
+    "rien": "Une grande frite sauce andalouse, et on repart ! Rien à réparer, djos.",
+    "dejaVenu": "Déjà passé ici, fieu : une réparation par fritkot !"
+  },
+  "chantiers": {
+    "cone": "#ff6a13",
+    "barriere": "#d4161c",
+    "panneau": "#d4161c",
+    "feu": "#ffae00",
+    "minicarte": "#ff6a13",
+    "titre": "Les frites refroidissent",
+    "demo": "Chantier de démonstration"
+  },
+  "felicitations": {
+    "paliers": [
+      {
+        "points": 10,
+        "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !"
+      },
+      {
+        "points": 50,
+        "phrase": "Amai ! Tu roules comme un dikkenek, toi !"
+      },
+      {
+        "points": 100,
+        "phrase": "Ja ! Een echte Brusseleir rider !"
+      },
+      {
+        "points": 200,
+        "phrase": "Moi, les nids de poule, je les sens. C'est un don, tu peux pas comprendre."
+      },
+      {
+        "points": 300,
+        "phrase": "Attends, je te fais une photo : le trou, la voiture, toi… c'est artistique, ça !"
+      },
+      {
+        "points": 500,
+        "phrase": "T'as vu ma conduite ? C'est pas donné à tout le monde, hein, faut le dire."
+      },
+      {
+        "points": 750,
+        "phrase": "Ça est ça, djos ! Le roi de la chaussée défoncée, c'est toi !"
+      },
+      {
+        "points": 1000,
+        "phrase": "Godfermiljaardedju ! Même la commune t'envoie une médaille !"
+      },
+      {
+        "points": 1500,
+        "phrase": "Moi je dis : un trou, c'est pas un problème, c'est une opportunité."
+      },
+      {
+        "points": 2000,
+        "phrase": "Schieven architek ! C'est toi qui as dessiné ces routes ?"
+      }
+    ],
+    "ensuite": {
+      "tous": 500,
+      "phrases": ["Une fois que t'es lancé, t'arrêtes plus, hein fieu !", "Allez djos, même les pavés de la Grand-Place te connaissent !", "Ça va, le stoeffer ?", "Tof, hein ! Allez, encore un pour la route !", "Kiekefretter un jour, kiekefretter toujours !", "Quelle violence."]
+    }
+  },
+  "poelaert": {
+    "couleur": "#c8102e",
+    "titre": "📞 Cabine téléphonique, place Poelaert — Claudy Focan appelle sa maman",
+    "repliques": ["« Où tu sors ou j'te sors, mais va falloir prendre une décision ! »", "« Maman, Claudy à l'appareil. Dis, je viens de me faire carjacker ! »", "« Je dis : je viens de me faire carjacker !!! On a volé l'auto… »", "« Non, je n'ai rien su faire ! J'ai tâché de courir derrière, qu'est-ce que tu veux faire… »", "« Je suis écœuré ! »", "« Mais non, tes lunettes… Qu'est-ce que tu veux, m'man ? Mais non, dans la boîte à gants. La boîte à gants, elle est restée dans la voiture, hein… »", "« Quelle violence. »"]
+  },
+  "bestioles": {
+    "fricadelle": {
+      "nombre": 10,
+      "viande": "#7a3f22",
+      "grille": "#4a2412",
+      "ailes": "#fbf6ea",
+      "sauce": "#f3d23a",
+      "attrape": ["Miam, une fricadelle ! Avec ou sans sauce ?", "Une fricadelle au vol ! Spécial, oignons, mayo ?", "Hop, une fricadelle de plus. Amai, ça vole bas aujourd'hui !"]
+    },
+    "chicon": {
+      "nombre": 10,
+      "blanc": "#f4f1dc",
+      "pointe": "#cfdc5a",
+      "feuilles": "#e9ecb0",
+      "attrape": ["Un chicon attrapé ! Ce soir : chicons au gratin.", "Witloof ! Encore un chicon en fuite…", "Un chicon dans le rotor ! C'est amer, mais c'est bon."]
+    },
+    "moule": {
+      "nombre": 14,
+      "coquille": "#1e2335",
+      "nacre": "#5a6ea0",
+      "chair": "#e9944a",
+      "pattes": "#e07a3a",
+      "ecrase": ["Pas les moules, fieu !", "Oei, une moule qui s'envole ! Frites ou pain ?", "La moule a pris la poudre d'escampette !"]
+    }
+  },
+  "monuments": "monuments.js",
+  "monumentsEnPlus": [],
   "voxel": {
     "actif": true,
     "pixels": 48,
@@ -124,13 +317,7 @@
     "refaireApres": 45,
     "balcons": 0.35,
     "asphalte": "#5c5c60",
-    "paves": [
-      "#8d8478",
-      "#7d766c",
-      "#9a9183",
-      "#6f685f",
-      "#857a6c"
-    ],
+    "paves": ["#8d8478", "#7d766c", "#9a9183", "#6f685f", "#857a6c"],
     "joint": "#4e4842",
     "quai": "#c9c2b4",
     "pierre": "#ebe2cf",
@@ -145,11 +332,6 @@
     "refletsResolution": 0.5,
     "vagues": 0.004,
     "passantsEcart": 38,
-    "bateaux": [
-      "#1d2b3a",
-      "#3a2420",
-      "#20302a",
-      "#2b2b30"
-    ]
+    "bateaux": ["#1d2b3a", "#3a2420", "#20302a", "#2b2b30"]
   }
 }
