@@ -68,7 +68,7 @@ le script et de committer le fichier. Si le fichier manque ou si aucun chantier 
 
 ## Mission « Les frites refroidissent »
 
-Bouton « 🍟 Livraison » ou touche **M**. Le script choisit une fermeture réelle en cours (de préférence encore valable
+Bouton « 🍟 Livraison » ou touche **L**. Le script choisit une fermeture réelle en cours (de préférence encore valable
 une semaine), place le départ ~180 m avant et l'arrivée ~180 m après, en suivant la rue. Le chemin le plus court passe
 par la fermeture ; il faut un détour plus long d'au moins 100 m et d'au plus 4 fois le trajet direct. Le détour est
 calculé sans les ruelles ni les voies de service (trop étroites dans le jeu), mais le joueur peut les prendre. Le chrono
