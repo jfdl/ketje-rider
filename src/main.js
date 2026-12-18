@@ -1,6 +1,7 @@
 // Ketje Rider — moteur du jeu (three.js). Licence MIT, voir LICENSE.
 // Les couleurs, textures et modèles des monuments viennent du dossier skins/ : voir SKINS.md.
 import * as THREE from 'three';
+import {initChantiers} from './chantiers.js';
 import {creePoney,stepPoney,animePoney} from './poney.js';
 import {Radio} from './radio.js';
 import {setupGarage} from './tuning.js';
@@ -47,6 +48,7 @@ async function loadSkin(){
 const R=await getJSON('data/world.json',n=>{bar.style.width=Math.min(70,n/2.25e6*70)+'%';lt.textContent='Chargement des rues… '+(n/1e6).toFixed(1)+' Mo'});
 Object.assign(R,await getJSON('data/monuments.json'));
 const FRITS=await getJSON('data/fritkots.json').catch(()=>[]); // [[nom,x,z]] depuis OpenStreetMap (tools/fetch_fritkots.py)
+const CHANTIERS=await getJSON('data/chantiers.json',null,2).catch(()=>null); // chantiers réels (tools/fetch_chantiers.py) ; facultatif
 // ---------- skin ----------
 const {skin:K,builders:BUILD,name:SKIN}=await loadSkin();
 if(K.monumentsEnPlus)R.landmarks=[...R.landmarks,...K.monumentsEnPlus];
@@ -1199,6 +1201,10 @@ function bandeau(txt,sous){
   clearTimeout(bravoT); bravoT=setTimeout(()=>bravoEl.classList.remove('on'),4200);
 }
 
+// ---------- chantiers réels et mission « Les frites refroidissent » (src/chantiers.js) ----------
+const chantiers=initChantiers({THREE,scene,data:CHANTIERS,skin:K.chantiers,statics,gkey,CC,getSt:()=>st,carS,car,pin,bandeau,$,
+  teleport(x,z,h){if(st===heS)toggleHeli(true);Object.assign(carS,{x,z,h,v:0,steer:0});camInit=false;$('#hbtn').textContent='🚁 Hélicoptère';pump()}});
+
 // ---------- minimap ----------
 const mm=$('#mini'), mx=mm.getContext('2d');
 const MZ0=1.1, MZMIN=0.3; let MZ=MZ0; // px per metre, dézoome avec la vitesse et l'altitude
@@ -1227,6 +1233,7 @@ function drawMini(com){
       mx.font='14px sans-serif';mx.fillText('🍟',0,1);
       if(MZ>0.5){mx.font='bold 13px "Helvetica Neue",Arial,sans-serif';mx.lineWidth=4;mx.strokeStyle=K.minicarte.fond;mx.fillStyle=K.minicarte.texte;mx.strokeText(K.fritkot.etiquette,0,21);mx.fillText(K.fritkot.etiquette,0,21)}
       mx.restore()}}
+  chantiers.drawMini(mx,px1,rad,st);
   mx.fillStyle=K.minicarte.nid; for(const h of nids)if(!nidHit.has(h.id)){mx.beginPath();mx.arc(h.x,h.z,Math.max(h.r,2.5*px1),0,7);mx.fill()}
   if(pin.visible){mx.fillStyle=K.interface.accent;mx.beginPath();mx.arc(pin.position.x,pin.position.z,6*px1,0,7);mx.fill()}
   mx.restore();
@@ -1259,7 +1266,7 @@ function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else if(st===poS)stepPo(dt/n);else step(dt/n);}
   if(st===poS)animePoney(poney,poS,dt,poEtat);
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); garage.update(dt);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); garage.update(dt); chantiers.step(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   if(DET&&frame%10===5)DET(st.x,st.z,loaded.values(),roadsNear(st.x,st.z));
