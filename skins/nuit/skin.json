@@ -1,7 +1,7 @@
 {
   "nom": "Nuit",
   "auteur": "Ketje Rider",
-  "description": "Exemple de skin : Bruxelles de nuit. Ne change que des couleurs, tout le reste vient du skin Classique.",
+  "description": "Ketje Rider de nuit : fenêtres allumées, lampadaires et phares. Ne change que des couleurs et des lumières, tout le reste vient du skin de base (voxel).",
   "ciel": "#0a1226",
   "brouillard": [
     120,
@@ -28,9 +28,9 @@
     "exposition": 1.25
   },
   "routes": {
-    "trottoir": "#6a6a76",
-    "pieton": "#57505e",
-    "chaussee": "#2c2d34",
+    "trottoir": "#7a7a88",
+    "pieton": "#8e8a99",
+    "chaussee": "#9a98a6",
     "marquage": "#f5d76e",
     "nidDePoule": "#0b0b0e",
     "nidDePouleRebouche": "#55555f"
@@ -62,7 +62,21 @@
     "foret": "#1f3320",
     "terrain": "#355a2c",
     "eau": "#14304a",
-    "eauReflet": "#7f9cff"
+    "eauReflet": "#7f9cff",
+    "feuillage": {
+      "teinte": [
+        0.27,
+        0.06
+      ],
+      "saturation": [
+        0.35,
+        0.12
+      ],
+      "luminosite": [
+        0.07,
+        0.04
+      ]
+    }
   },
   "voiture": {
     "carrosserie": "#f4c20d",
@@ -84,5 +98,21 @@
     "teinte": "#7d849c",
     "vitre": "#1d2532",
     "reflet": "#2a3446"
+  },
+  "voxel": {
+    "lampadaire": {
+      "intensite": 3.2
+    },
+    "quai": "#5d5a63",
+    "pierre": "#8a8ca0",
+    "paves": [
+      "#4a4a55",
+      "#42424c",
+      "#52515c",
+      "#3c3c46",
+      "#4d4a52"
+    ],
+    "joint": "#24242b",
+    "asphalte": "#26272d"
   }
 }

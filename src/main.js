@@ -29,20 +29,24 @@ async function getJSON(url, onBytes, tries=4){
 }
 
 // ---------- skins ----------
-// Un skin = un dossier skins/<nom>/ avec un skin.json (et en option monuments.js, images…).
-// Le skin choisi est fusionné par-dessus « classique » : il suffit d'y mettre ce qu'on change.
+// Le skin de base est « voxel » (skins/voxel/skin.json, complet). « nuit » et les autres skins
+// (dossier skins/<nom>/) sont fusionnés par-dessus : il suffit d'y mettre ce qu'on change.
+// Le joueur ne choisit que l'ambiance : Jour (voxel) ou Nuit.
 async function loadSkin(){
   const merge=(a,b)=>{if(Array.isArray(b)||typeof b!=='object'||b===null)return b;const o={...a};for(const k in b)o[k]=(k in o)?merge(o[k],b[k]):b[k];return o};
-  const want=(new URLSearchParams(location.search).get('skin')||localStorage.getItem('ketje-skin')||'classique').replace(/[^\w-]/g,'');
-  const base=await getJSON('skins/classique/skin.json');
-  let skin=base,name='classique';
-  if(want!=='classique'){try{skin=merge(base,await getJSON(`skins/${want}/skin.json`));name=want}catch(e){console.warn('Skin introuvable :',want,e)}}
-  const builders={...(await import('../skins/classique/monuments.js')).default};
-  if(name!=='classique'&&(await getJSON(`skins/${want}/skin.json`).catch(()=>({}))).monuments){
-    try{Object.assign(builders,(await import(`../skins/${name}/${skin.monuments}`)).default)}catch(e){console.warn('monuments.js du skin',e)}}
-  // menu de choix du skin
-  const sel=$('#skin'); if(sel){getJSON('skins/index.json').then(list=>{for(const n of list){const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o)}sel.value=name}).catch(()=>{});
-    sel.onchange=()=>{localStorage.setItem('ketje-skin',sel.value);const u=new URL(location);u.searchParams.set('skin',sel.value);location.href=u}}
+  const BASE='voxel';
+  let want=(new URLSearchParams(location.search).get('skin')||localStorage.getItem('ketje-skin')||BASE).replace(/[^\w-]/g,'');
+  if(want==='classique')want=BASE; // ancien skin par défaut, retiré
+  const base=await getJSON(`skins/${BASE}/skin.json`);
+  let skin=base,name=BASE,own={};
+  if(want!==BASE){try{own=await getJSON(`skins/${want}/skin.json`);skin=merge(base,own);name=want}catch(e){console.warn('Skin introuvable :',want,e)}}
+  const builders={...(await import(`../skins/${BASE}/monuments.js`)).default};
+  if(name!==BASE&&own.monuments){
+    try{Object.assign(builders,(await import(`../skins/${name}/${own.monuments}`)).default)}catch(e){console.warn('monuments.js du skin',e)}}
+  // menu Jour / Nuit
+  const sel=$('#skin'); if(sel){getJSON('skins/index.json').then(list=>{for(const n of list){const o=document.createElement('option');o.value=n.id||n;o.textContent=n.nom||n;sel.append(o)}
+      if(![...sel.options].some(o=>o.value===name)){const o=document.createElement('option');o.value=o.textContent=name;sel.append(o)}sel.value=name}).catch(()=>{});
+    sel.onchange=()=>{localStorage.setItem('ketje-skin',sel.value);const u=new URL(location);if(sel.value===BASE)u.searchParams.delete('skin');else u.searchParams.set('skin',sel.value);location.href=u}}
   return {skin,builders,name};
 }
 const R=await getJSON('data/world.json',n=>{bar.style.width=Math.min(70,n/2.25e6*70)+'%';lt.textContent='Chargement des rues… '+(n/1e6).toFixed(1)+' Mo'});
