@@ -19,11 +19,24 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 | H | voiture ⇄ hélicoptère |
 | C | changer de caméra |
 | R | retour au départ |
-| M | couper / remettre le son |
+| G | garage : livrée, motif, néons, aileron, sono |
+| N | allumer la radio / station suivante |
+| M | morceau suivant |
+| K | couper / remettre les bruitages (klaxons, accidents, voix off) |
+
+Le **garage** (🎨) change la peinture de la voiture (bleu à éclair jaune, rose bonbon, flammes, Diables rouges…), ajoute des néons sous la caisse, un aileron et une sono dans le coffre ouvert qui bat au rythme des basses. L'**autoradio** (📻) a quatre stations de morceaux originaux générés en direct par le navigateur (Fritkot FM, Radio Manneken, Techno Tour & Taxis, Chicon Chill), des radios belges en direct (Studio Brussel, MNM, StuBru UNTZ, Radio 1) et « Ma playlist » pour écouter tes propres fichiers audio (ils restent sur ton appareil).
 
 Des voitures circulent dans les rues : mets-toi en travers pour les bloquer (elles klaxonnent), mais ne les percute pas trop vite… *Ja ma Nee tich!*
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
+
+Rendu « voxel » : `?skin=voxel` (ou le menu « Skin ») pour Bruxelles en petits blocs à l'heure dorée, avec briques, pavés, balcons, lampadaires et reflets dans le canal.
+
+![Le canal en rendu voxel](docs/voxel-canal.png)
+
+Mode photo : `?pos=x,z` place la voiture (en mètres depuis la Grand-Place, x vers l'est, z vers le sud) et `?photo=x,y,z,cx,cy,cz` fixe la caméra en (x,y,z), tournée vers (cx,cy,cz), sans l'interface.
+
+Qualité d'image : menu « Image » en bas de l'écran (`auto`, `haute`, `normale`, `basse`), ou dans l'adresse avec `?qualite=basse`. En `auto`, le jeu démarre en haute qualité sur ordinateur et baisse tout seul la résolution si l'image rame.
 
 ## Créer un skin
 
@@ -65,7 +78,10 @@ three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
 |---|---|
 | `index.html` | page, interface (HUD, recherche, mini-carte), styles |
 | `src/main.js` | moteur : chargement des tuiles, routes, bâtiments, physique voiture/hélico, caméra, recherche d'adresse |
+| `src/tuning.js` | garage : livrées, motifs dessinés, jantes, aileron, néons, sono ; panneaux garage et autoradio |
+| `src/radio.js` | autoradio : synthé Web Audio qui génère les morceaux, radios en direct, playlist de fichiers perso |
 | `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
+| `decouvrir/` | page de présentation du jeu (statique, sans dépendance) : https://oldl.github.io/ketje-rider/decouvrir/ |
 | `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |
 | `data/t/{i}_{j}.json` | bâtiments par tuile de 1 km (chargées autour du joueur) |
 | `data/g/{i}_{j}.json` | parcs, forêts, terrains, eau et arbres par tuile |
