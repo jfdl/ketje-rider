@@ -51,25 +51,99 @@ for(const [k,v] of Object.entries(K.interface||{})){const css={accent:'--accent'
 lt.textContent='Chargement du premier quartier…';
 
 // ---------- renderer / scene ----------
+// Qualité d'image : ?qualite=basse|normale|haute (ou le menu en bas). « auto » commence en haute et baisse la résolution si ça rame.
+const QUAL_OPT=(new URLSearchParams(location.search).get('qualite')||localStorage.getItem('ketje-qualite')||'auto').replace(/[^a-z]/g,'');
+const QUAL=['basse','normale','haute'].includes(QUAL_OPT)?QUAL_OPT:(matchMedia('(pointer:coarse)').matches?'normale':'haute');
+const QP={basse:{pr:1,ombre:1024,zone:70},normale:{pr:Math.min(devicePixelRatio,2),ombre:2048,zone:90},haute:{pr:Math.min(Math.max(devicePixelRatio*1.5,1.5),2),ombre:4096,zone:120}}[QUAL];
+const L=K.lumiere;
 const canvas=$('#gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'});
+let pixelRatio=QP.pr; renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=K.lumiere.exposition;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=L.exposition;
+const ANISO=Math.min(QUAL==='basse'?4:16,renderer.capabilities.getMaxAnisotropy());
 const scene=new THREE.Scene();
-const SKY=new THREE.Color(K.ciel);
-scene.background=SKY; scene.fog=new THREE.Fog(SKY,K.brouillard[0],K.brouillard[1]);
+const SKY=new THREE.Color(K.ciel), HORIZON=new THREE.Color(L.horizon||K.ciel);
+scene.background=HORIZON; scene.fog=new THREE.Fog(HORIZON,K.brouillard[0],K.brouillard[1]);
 const camera=new THREE.PerspectiveCamera(62,1,0.3,2500);
-scene.add(new THREE.HemisphereLight(K.lumiere.ciel,K.lumiere.sol,K.lumiere.intensite));
-const sun=new THREE.DirectionalLight(K.lumiere.soleil,K.lumiere.soleilIntensite);
-sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:500});
-sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.4;
+// soleil : hauteur au-dessus de l'horizon et azimut (0 = nord, 90 = est, 180 = sud, 270 = ouest), en degrés
+const SUNDIR=(()=>{const h=(L.soleilHauteur??40)*Math.PI/180, a=(L.soleilAzimut??225)*Math.PI/180;
+  return new THREE.Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h)).normalize()})();
+// ciel en dégradé (horizon → zénith) avec le halo du soleil ; il sert aussi de lumière d'ambiance et de reflet (environnement)
+const skyMat=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,side:THREE.BackSide,fog:false,
+  uniforms:{zen:{value:SKY},hor:{value:HORIZON},sol:{value:new THREE.Color(L.sol)},sunC:{value:new THREE.Color(L.soleil)},sunDir:{value:SUNDIR},halo:{value:L.haloSoleil??1}},
+  vertexShader:`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform vec3 zen,hor,sol,sunC,sunDir;uniform float halo;varying vec3 vDir;
+    void main(){vec3 d=normalize(vDir);float h=d.y;
+      vec3 c=h>0.?mix(hor,zen,pow(h,.4)):mix(hor,sol,smoothstep(0.,.25,-h));
+      float s=max(dot(d,sunDir),0.);c+=sunC*halo*(pow(s,6.)*.18+pow(s,64.)*.35+smoothstep(.9994,.9997,s)*4.);
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(2000,48,24),skyMat);
+skyDome.renderOrder=-1e9; skyDome.frustumCulled=false; skyDome.onBeforeRender=(r,s,cam)=>skyDome.position.copy(cam.position);
+scene.add(skyDome);
+{ // l'environnement = le même ciel, flouté : il éclaire et se reflète dans les vitres, la carrosserie et l'eau
+  const es=new THREE.Scene(); const d=new THREE.Mesh(new THREE.SphereGeometry(10,48,24),skyMat.clone()); d.material.uniforms.halo.value=0; d.material.uniforms.zen.value=SKY.clone().lerp(HORIZON,.45); es.add(d);
+  const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(es,0.03,0.1,100).texture; pm.dispose();
+  scene.environmentIntensity=L.environnement??0.8;
+}
+scene.add(new THREE.HemisphereLight(L.ciel,L.sol,L.intensite));
+const sun=new THREE.DirectionalLight(L.soleil,L.soleilIntensite);
+sun.castShadow=true; sun.shadow.mapSize.set(QP.ombre,QP.ombre);
+const SHZ=QP.zone; Object.assign(sun.shadow.camera,{left:-SHZ,right:SHZ,top:SHZ,bottom:-SHZ,near:1,far:700});
+sun.shadow.bias=-0.0003; sun.shadow.normalBias=3*2*QP.zone/QP.ombre; sun.shadow.radius=3;
 scene.add(sun,sun.target);
-const SUNDIR=new THREE.Vector3(-0.45,0.8,0.35).normalize();
-const [bx0,bz0,bx1,bz1]=R.bounds, T=R.tile;
+// la zone d'ombre suit la voiture par pas d'un texel : les bords des ombres ne scintillent plus
+const SUN_U=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),SUNDIR).normalize(), SUN_V=new THREE.Vector3().crossVectors(SUNDIR,SUN_U), sunC=new THREE.Vector3();
+function placeSun(x,y,z){const tx=2*SHZ/QP.ombre;sunC.set(x,y,z);
+  const a=Math.round(sunC.dot(SUN_U)/tx)*tx, b=Math.round(sunC.dot(SUN_V)/tx)*tx, c=sunC.dot(SUNDIR);
+  sunC.copy(SUN_U).multiplyScalar(a).addScaledVector(SUN_V,b).addScaledVector(SUNDIR,c);
+  sun.target.position.copy(sunC); sun.position.copy(sunC).addScaledVector(SUNDIR,350)}
+{ // menu de qualité d'image
+  const q=$('#qual'); if(q){q.value=['basse','normale','haute'].includes(QUAL_OPT)?QUAL_OPT:'auto';
+    q.onchange=()=>{localStorage.setItem('ketje-qualite',q.value);const u=new URL(location);u.searchParams.delete('qualite');location.href=u}}}
+// halo autour des lumières (fenêtres la nuit, phares…) : seulement si le skin le demande
+let composer=null;
+const HALO=L.halo||0;
+if(HALO>0&&QUAL!=='basse'){
+  const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass'].map(n=>import(`three/addons/postprocessing/${n}.js`)));
+  composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));
+  composer.addPass(new RenderPass(scene,camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),HALO,0.3,L.haloSeuil??0.85));
+  composer.addPass(new OutputPass());
+}
+// ombre douce au pied des murs (occlusion ambiante simplifiée) et fenêtres allumées la nuit
+const AO_H=L.ombrePied??3.5, AO_K=L.ombrePiedForce??0.45, LIT=L.fenetresAllumees||0;
+function wallShader(m){m.onBeforeCompile=s=>{
+  s.uniforms.aoK={value:AO_K};s.uniforms.lit={value:LIT};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float aoK,lit;')
+    .replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=1.-aoK*(1.-smoothstep(0.,${AO_H.toFixed(2)},vWP.y));`)
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      #ifdef USE_EMISSIVEMAP
+      {vec2 cell=floor(vMapUv)+floor(vWP.xz/37.);float r=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);totalEmissiveRadiance*=step(r,lit)*(.6+.8*fract(r*91.7));}
+      #endif`)};
+  m.customProgramCacheKey=()=>'wall'+AO_H;return m}
+// texture de reflets : les vitres sont lisses (elles reflètent le ciel), le reste est mat
+function glossFrom(c,glassCols){const x=c.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,c.width,c.height),G=glassCols.map(h=>{const k=new THREE.Color(h).getRGB({},THREE.SRGBColorSpace);return [k.r*255,k.g*255,k.b*255]});
+  const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const ox=o.getContext('2d'),od=ox.createImageData(c.width,c.height);
+  const e=document.createElement('canvas');e.width=c.width;e.height=c.height;const ex=e.getContext('2d'),ed=ex.createImageData(c.width,c.height);
+  for(let i=0;i<d.data.length;i+=4){const r=d.data[i],g=d.data[i+1],b=d.data[i+2];
+    const isG=G.some(q=>Math.abs(q[0]-r)+Math.abs(q[1]-g)+Math.abs(q[2]-b)<30);
+    od.data[i]=od.data[i+1]=od.data[i+2]=isG?28:235;od.data[i+3]=255;
+    ed.data[i]=ed.data[i+1]=ed.data[i+2]=isG?255:0;ed.data[i+3]=255}
+  ox.putImageData(od,0,0);ex.putImageData(ed,0,0);
+  const mk=cv=>{const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;return t};
+  const em=mk(e);return {rough:mk(o),emis:em}}
+function wallMaterial(tex,glass){const g=glass?glossFrom(tex.image,glass):null;
+  const m=new THREE.MeshStandardMaterial({map:tex,vertexColors:true,side:THREE.DoubleSide,roughness:1,metalness:0,roughnessMap:g&&g.rough,
+    emissiveMap:g&&LIT?g.emis:null,emissive:LIT?new THREE.Color(L.fenetresCouleur||'#ffd28a'):0x000000,emissiveIntensity:L.fenetresIntensite??1.4});
+  return wallShader(m)}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshLambertMaterial({color:K.sol}));
 ground.rotation.x=-Math.PI/2; ground.position.y=-0.08; ground.receiveShadow=true; scene.add(ground);
+const [bx0,bz0,bx1,bz1]=R.bounds, T=R.tile;
 const gkey=(i,j)=>i*100000+j;
 
 // ---------- roads (all in memory, meshes built per tile) ----------
@@ -108,13 +182,13 @@ function dashes(pos,list){
   }
   return pos;
 }
-const flatMat=(color,off)=>new THREE.MeshLambertMaterial({color,polygonOffset:true,polygonOffsetFactor:-off,polygonOffsetUnits:-off*4});
-const M_SIDE=flatMat(K.routes.trottoir,1), M_PED=flatMat(K.routes.pieton,2), M_ROAD=flatMat(K.routes.chaussee,3), M_DASH=flatMat(K.routes.marquage,4);
+const flatMat=(color,off,rough=.92)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0,polygonOffset:true,polygonOffsetFactor:-off,polygonOffsetUnits:-off*4});
+const M_SIDE=flatMat(K.routes.trottoir,1), M_PED=flatMat(K.routes.pieton,2), M_ROAD=flatMat(K.routes.chaussee,3,.82), M_DASH=flatMat(K.routes.marquage,4,.7);
 
 // ---------- buildings ----------
 const winTex=(()=>{const F=K.fenetres;let t;
   if(F.image){t=new THREE.TextureLoader().load(`skins/${SKIN}/${F.image}`)}
-  else{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  else{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.scale(4,4);
   x.fillStyle=F.mur;x.fillRect(0,0,128,128);
   x.fillStyle=F.socle;x.fillRect(0,118,128,10);
   x.fillStyle=F.cadre;x.fillRect(34,22,60,84);
@@ -122,11 +196,11 @@ const winTex=(()=>{const F=K.fenetres;let t;
   x.fillStyle=F.reflet;x.fillRect(40,28,48,20);
   x.fillStyle=F.cadre;x.fillRect(62,28,4,74);
   t=new THREE.CanvasTexture(c)}
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t})();
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return t})();
 const WALLS=K.batiments.murs.map(c=>new THREE.Color(c));
 const ROOFS=K.batiments.toits.map(c=>new THREE.Color(c)), ROOF_TILE=new THREE.Color(K.batiments.toitsTuiles);
-const wallMat=new THREE.MeshLambertMaterial({map:winTex,vertexColors:true,side:THREE.DoubleSide});
-const roofMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const wallMat=wallMaterial(winTex,K.fenetres.image?null:[K.fenetres.vitre,K.fenetres.reflet]);
+const roofMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
 // ---------- façades par style (Inventaire du patrimoine, urban.brussels) ----------
 // data/f/{i}_{j}.json = [[index du bâtiment, style, année], …]. Chaque style a des variantes de couleurs (skin.json "facades")
 // et une texture dessinée ici : une case = une travée de 4 m sur un étage.
@@ -168,9 +242,9 @@ const facadeMats=(()=>{if(!FAC_ON)return[];
       glass(x,98,70,60,96,'#ffffff',5);x.fillStyle=FE;x.fillRect(70,64,24,108);x.fillRect(162,64,24,108);x.fillStyle='#ffffff';x.fillRect(125,70,5,96)}
   };
   return FAC_KEYS.map(k=>(((FAC.styles||{})[k])||['#dddddd']).map(m=>{
-    const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle=m;x.fillRect(0,0,S,S);D[k](x,m);
-    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    return new THREE.MeshLambertMaterial({map:t,vertexColors:true,side:THREE.DoubleSide})}))})();
+    const c=document.createElement('canvas');c.width=c.height=S*2;const x=c.getContext('2d');x.scale(2,2);x.fillStyle=m;x.fillRect(0,0,S,S);D[k](x,m);
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;
+    return wallMaterial(t,[V,RF])}))})();
 const FAC_TINT=new THREE.Color(FAC.teinte||'#ffffff');
 const CC=16; // collision cell
 const HIDE=R.hide||[], TINT=R.tint||[];
@@ -256,11 +330,12 @@ function buildTile(i,j,[B,G,FS]){
 }
 const tileSet=new Set(R.tiles.map(([i,j])=>gkey(i,j)));
 const hasG=new Set((R.gtiles||[]).map(([i,j])=>gkey(i,j))); for(const k of hasG)tileSet.add(k);
-const M_GRASS=new THREE.MeshLambertMaterial({color:K.nature.pelouse}), M_FOREST=new THREE.MeshLambertMaterial({color:K.nature.foret}), M_PITCH=new THREE.MeshLambertMaterial({color:K.nature.terrain});
-const M_WATER=new THREE.MeshPhongMaterial({color:K.nature.eau,specular:K.nature.eauReflet,shininess:90});
+const SM=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness,metalness:0});
+const M_GRASS=SM(K.nature.pelouse), M_FOREST=SM(K.nature.foret), M_PITCH=SM(K.nature.terrain,.95);
+const M_WATER=new THREE.MeshStandardMaterial({color:K.nature.eau,roughness:.08,metalness:.1,envMapIntensity:1.6});
 const TRUNK=new THREE.CylinderGeometry(0.18,0.28,3.6,6); TRUNK.translate(0,1.8,0);
 const CROWN=new THREE.IcosahedronGeometry(1,1); const UPV=new THREE.Vector3(0,1,0);
-const bark2=new THREE.MeshLambertMaterial({color:K.nature.tronc}), crownMat=new THREE.MeshLambertMaterial({color:'#ffffff'});
+const bark2=SM(K.nature.tronc), crownMat=SM('#ffffff',.9);
 const fetchTile=t=>Promise.all([hasB.has(t.k)?getJSON(`data/t/${t.i}_${t.j}.json`):[],hasG.has(t.k)?getJSON(`data/g/${t.i}_${t.j}.json`):null,hasF.has(t.k)?getJSON(`data/f/${t.i}_${t.j}.json`).catch(()=>[]):[]]);
 for(const k of roadsByTile.keys())tileSet.add(k);
 const loaded=new Map(), pending=new Set(), buildQ=[];
@@ -333,7 +408,7 @@ if(R.landmarks){
 // ---------- car ----------
 const car=new THREE.Group(); scene.add(car);
 {
-  const paint=new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.35,metalness:.3});
+  const paint=new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.62,metalness:0,envMap:scene.environment,envMapIntensity:.12});
   const dark=new THREE.MeshStandardMaterial({color:K.voiture.sombre,roughness:.6});
   const glass=new THREE.MeshStandardMaterial({color:K.voiture.vitres,roughness:.1,metalness:.6});
   const light=new THREE.MeshBasicMaterial({color:K.voiture.phares}), rear=new THREE.MeshBasicMaterial({color:K.voiture.feuxArriere});
@@ -346,6 +421,8 @@ const car=new THREE.Group(); scene.add(car);
   box(0.35,0.12,0.05,rear,0.64,0.76,-2.06); box(0.35,0.12,0.05,rear,-0.64,0.76,-2.06);
   const wg=new THREE.CylinderGeometry(0.34,0.34,0.26,18); wg.rotateZ(Math.PI/2);
   car.userData.wheels=[[0.82,1.3],[-0.82,1.3],[0.82,-1.3],[-0.82,-1.3]].map(([x,z])=>{const w=new THREE.Mesh(wg,dark);w.position.set(x,0.34,z);w.castShadow=true;w.rotation.order='YXZ';car.add(w);return w});
+  // phares qui éclairent la route (skins de nuit : lumiere.phares > 0)
+  if(L.phares){const sp=new THREE.SpotLight(K.voiture.phares,L.phares,70,0.42,0.6,1.2);sp.position.set(0,0.75,2.2);sp.target.position.set(0,0,11);car.add(sp,sp.target)}
 }
 const MAINS=new Set(['primary','secondary','tertiary'].map(c=>R.classes.indexOf(c)));
 const carS={x:0,z:0,y:0,h:0,v:0,steer:0}; let st=carS;
@@ -485,7 +562,7 @@ function updateCam(dt){
   }else{
     camera.position.set(st.x-fx*25,y+70,st.z-fz*25); look.set(st.x+fx*10,y,st.z+fz*10); camera.lookAt(look);
   }
-  sun.position.set(st.x+SUNDIR.x*200,SUNDIR.y*200,st.z+SUNDIR.z*200); sun.target.position.set(st.x,0,st.z);
+  placeSun(st.x,0,st.z);
 }
 
 // ---------- address search ----------
@@ -647,7 +724,7 @@ showScore();
 const COF=K.coffre;
 const coffre=(()=>{
   const piv=new THREE.Group(); piv.position.set(0,0.935,-1.25); car.add(piv);
-  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.74,0.05,0.84),new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.35,metalness:.3}));
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.74,0.05,0.84),new THREE.MeshStandardMaterial({color:K.voiture.carrosserie,roughness:.62,metalness:0,envMap:scene.environment,envMapIntensity:.12}));
   lid.position.set(0,0,-0.42); lid.castShadow=true; piv.add(lid);
   return {piv,a:0,w:0,casse:false,v0:0};
 })();
@@ -1092,7 +1169,7 @@ function drawMini(com){
 }
 
 // ---------- start ----------
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(pixelRatio);renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(pixelRatio);composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize); resize();
 spawn();
 { // load the first tiles before showing the city
@@ -1102,15 +1179,17 @@ spawn();
   await Promise.all(first.map(t=>fetchTile(t).then(B=>{loaded.set(t.k,buildTile(t.i,t.j,B))}).catch(e=>console.warn('Tuile',t.i,t.j,e)).finally(()=>{done++;bar.style.width=(70+done/first.length*30)+'%'})));
 }
 const spEl=$('#speed'), stEl=$('#street'); let lastName='', lastCom='', frame=0, com='Bruxelles';
-let last=performance.now();
+let last=performance.now(); const perf={t:0,n:-60};
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
   stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
-  renderer.render(scene,camera);
+  if(composer)composer.render(); else renderer.render(scene,camera);
   frame++;
+  // qualité « auto » : si l'image rame, on baisse un peu la résolution
+  perf.t+=dt;perf.n++;if(perf.n===120){if(QUAL_OPT==='auto'&&perf.t/perf.n>1/38&&pixelRatio>1){pixelRatio=Math.max(1,pixelRatio-.25);resize();console.info('Résolution réduite :',pixelRatio)}perf.t=perf.n=0}
   if(frame%20===0)pump();
   if(frame%2===0)buildOne();
   if(frame%3===0){

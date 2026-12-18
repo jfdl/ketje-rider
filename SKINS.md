@@ -28,11 +28,19 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | Clé | Ce que ça change |
 |---|---|
 | `nom`, `auteur`, `description` | infos sur le skin |
-| `ciel` | couleur du ciel (et du brouillard) |
+| `ciel` | couleur du ciel en haut (zénith) |
+| `lumiere.horizon` | couleur du ciel à l'horizon, aussi celle du brouillard (par défaut = `ciel`) |
 | `brouillard` | `[début, fin]` du brouillard en mètres |
 | `sol` | sol par défaut (entre les bâtiments) |
 | `lumiere.ciel`, `lumiere.sol`, `lumiere.intensite` | lumière ambiante (venant du ciel / renvoyée par le sol) |
 | `lumiere.soleil`, `lumiere.soleilIntensite` | couleur et force du soleil (qui fait les ombres) |
+| `lumiere.soleilHauteur`, `lumiere.soleilAzimut` | position du soleil en degrés : hauteur au-dessus de l'horizon, et direction (0 = nord, 90 = est, 180 = sud, 270 = ouest). Un soleil bas fait de longues ombres |
+| `lumiere.haloSoleil` | éclat du soleil (ou de la lune) dans le ciel, 0 = invisible |
+| `lumiere.environnement` | force de la lumière renvoyée par tout le ciel ; elle se reflète aussi dans les vitres, l'eau et la carrosserie |
+| `lumiere.ombrePied`, `lumiere.ombrePiedForce` | ombre douce au pied des murs : hauteur en mètres et force (0 à 1) |
+| `lumiere.fenetresAllumees` | part des fenêtres allumées, de 0 à 1 (pour un skin de nuit) ; avec `fenetresCouleur` et `fenetresIntensite` |
+| `lumiere.phares` | force des phares de la voiture qui éclairent la route (0 = éteints, ~400 la nuit) |
+| `lumiere.halo`, `lumiere.haloSeuil` | halo lumineux autour des choses très claires (fenêtres, phares) ; 0 = pas de halo. Plus le seuil est bas, plus il y a de halo |
 | `lumiere.exposition` | luminosité générale de l'image |
 | `routes.trottoir`, `routes.pieton`, `routes.chaussee`, `routes.marquage` | trottoirs, rues piétonnes, asphalte, lignes blanches |
 | `routes.nidDePoule`, `routes.nidDePouleRebouche` | nids de poule, et couleur d'un nid déjà pris (comme rebouché) |
