@@ -56,6 +56,7 @@ Les couleurs s'écrivent en hexadécimal (`"#d91f1a"`). Référence complète : 
 | `nature.pelouse`, `foret`, `terrain`, `eau`, `eauReflet`, `tronc` | parcs, bois, terrains de sport, canal et étangs, troncs d'arbres |
 | `nature.feuillage` | couleur des arbres en TSL : `[base, variation]` pour `teinte`, `saturation`, `luminosite` (0 à 1) |
 | `voiture.carrosserie`, `sombre`, `vitres`, `phares`, `feuxArriere` | la voiture |
+| `garage.livrees` | livrées proposées dans le garage : `nom`, `carrosserie`, `motif` (`eclair`, `bandes`, `flammes`, `tricolore`, `damier` ou vide), `couleurMotif`, `neon` (couleur ou vide), `jantes`, `aileron` et `sono` (vrai par défaut) |
 | `helicoptere.carrosserie`, `sombre`, `vitres`, `derive` | l'hélicoptère |
 | `poney.nom` | nom du poney ailé, affiché sur son bouton |
 | `poney.robe`, `criniere`, `criniereClair`, `oreilles`, `sabots`, `ailes`, `yeux` | couleurs du poney (robe, deux tons de crinière et de queue, intérieur des oreilles, sabots et naseaux, ailes, iris) |
