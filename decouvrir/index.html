@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ketje Rider · Bruxelles à ta façon</title>
+<meta name="description" content="Un jeu libre et gratuit pour parcourir les 19 communes de Bruxelles en voiture ou en hélico, directement dans ton navigateur.">
+<meta property="og:title" content="Ketje Rider · Bruxelles à ta façon">
+<meta property="og:description" content="Les 19 communes à parcourir en voiture ou en hélico. Joue dans ton navigateur.">
+<meta property="og:image" content="https://oldl.github.io/ketje-rider/decouvrir/img/hero.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#AECFED">
+<style>
+@font-face{font-family:"Pixelify Sans";src:url(fonts/PixelifySans-var.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Inter";src:url(fonts/Inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --creme:#FCF5E9; --encre:#22201D; --frite:#FFD64A; --brique:#AC4B38; --ciel:#AECFED;
+  --r:28px; --pad:clamp(16px,2.2vw,28px);
+  --pixel:"Pixelify Sans",ui-monospace,monospace;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--creme);color:var(--encre);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brique);outline-offset:3px;border-radius:6px}
+
+/* ---------- bouton ---------- */
+.jouer{display:inline-flex;align-items:center;gap:.5em;background:var(--frite);color:var(--encre);text-decoration:none;
+  font:700 18px/1 var(--sans);padding:18px 26px;border-radius:14px;border:2px solid var(--encre);
+  box-shadow:4px 4px 0 var(--encre);transition:transform .12s,box-shadow .12s}
+.jouer:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--encre)}
+.jouer:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--encre)}
+.jouer span{font-size:1.15em;line-height:0}
+
+/* ---------- hero ---------- */
+.ciel{background:var(--ciel);padding:var(--pad) var(--pad) 0}
+.hero{position:relative;border-radius:var(--r);overflow:hidden;min-height:min(88vh,860px);background:#a9c9e9;isolation:isolate;
+  box-shadow:0 1px 0 #ffffff80 inset}
+.hero>picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:-2}
+nav{display:flex;align-items:center;gap:clamp(14px,2.4vw,32px);padding:22px clamp(22px,3vw,44px)}
+nav{white-space:nowrap}
+nav .logo{font:700 22px/1 var(--pixel);letter-spacing:.04em;text-decoration:none;margin-right:auto}
+nav .logo b{color:var(--brique);font-weight:700}
+nav a:not(.logo){font:600 15px/1 var(--sans);text-decoration:none;padding:10px 4px;border-bottom:2px solid transparent}
+nav a:not(.logo):hover{border-color:var(--encre)}
+.hero-txt{padding:clamp(28px,7vh,90px) clamp(22px,3vw,44px) 60px;max-width:820px}
+h1,h2{font-family:var(--pixel);font-weight:700;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(58px,7.6vw,120px);line-height:.92}
+h1 span{display:block;white-space:nowrap}
+h1 span+span{color:var(--brique)}
+.hero-txt p{font-size:clamp(18px,1.5vw,21px);font-weight:500;max-width:30ch;margin:26px 0 34px}
+.hero .badge{position:absolute;right:clamp(16px,2vw,28px);bottom:clamp(16px,2vw,28px);background:var(--creme);border:2px solid var(--encre);
+  border-radius:999px;padding:8px 14px;font:600 13px/1 var(--sans)}
+
+/* ---------- deux vues ---------- */
+section{padding:clamp(72px,10vw,140px) var(--pad)}
+.wrap{max-width:1320px;margin:0 auto}
+.vues{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:center}
+.duo{position:relative;padding-bottom:9%;padding-right:7%}
+.duo .grand{border-radius:var(--r);width:100%;aspect-ratio:3/2;object-fit:cover}
+.duo .petit{position:absolute;right:0;bottom:0;width:38%;border-radius:20px;border:8px solid var(--creme);background:var(--creme);box-shadow:0 18px 40px #22201d26}
+.duo .petit img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px}
+.etiq{position:absolute;font:600 13px/1 var(--sans);background:var(--encre);color:var(--creme);padding:7px 11px;border-radius:999px}
+.etiq.a{left:18px;top:18px}
+.etiq.b{left:10px;top:10px}
+h2{font-size:clamp(36px,3.7vw,56px);line-height:1.02}
+.nw{white-space:nowrap}
+h2 em{font-style:normal;color:var(--brique)}
+.vues p{font-size:19px;max-width:34ch;margin:24px 0 28px}
+.touches{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px;color:#5a544c;margin:0;padding:0;list-style:none}
+kbd{font:700 13px/1 var(--sans);display:inline-block;min-width:26px;text-align:center;padding:6px 7px;border:2px solid var(--encre);border-radius:7px;
+  background:#fff;color:var(--encre);box-shadow:0 2px 0 var(--encre);margin-right:6px}
+
+/* ---------- galerie ---------- */
+.galerie{padding-top:0}
+.galerie h2{margin-bottom:clamp(28px,4vw,48px)}
+.rangee{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.6vw,22px);list-style:none;margin:0;padding:0}
+.rangee figure{margin:0}
+.rangee img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:20px;background:#ddd}
+.rangee figcaption{padding:14px 4px 0}
+.rangee b{display:block;font:700 22px/1.1 var(--pixel)}
+.rangee small{display:block;font-size:14px;color:#6a6359;margin-top:4px}
+
+/* ---------- fin ---------- */
+.fin{padding-top:0;padding-bottom:var(--pad)}
+.pano{position:relative;border-radius:var(--r);overflow:hidden;min-height:min(70vh,620px);display:grid;place-items:start center;text-align:center;isolation:isolate;background:#1d2b55}
+.pano img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0%;z-index:-1}
+.pano div{padding:clamp(56px,10vh,110px) 22px}
+.pano h2{color:var(--creme);font-size:clamp(46px,6.4vw,96px);margin-bottom:30px;text-shadow:0 4px 0 #14204a}
+footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding:22px calc(var(--pad) + 8px) 30px;font-size:14px;color:#6a6359}
+footer a{color:var(--encre);font-weight:600}
+footer .data{flex-basis:100%;font-size:12px;color:#8a8378}
+
+/* ---------- mobile ---------- */
+@media (max-width:960px){
+  .vues{grid-template-columns:1fr}
+  .vues .txt{order:-1}
+  .rangee{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 calc(var(--pad) * -1);padding:0 var(--pad) 8px;scrollbar-width:none}
+  .rangee::-webkit-scrollbar{display:none}
+  .rangee li{flex:0 0 min(78vw,360px);scroll-snap-align:start}
+}
+@media (max-width:700px){
+  .ciel{padding:12px 12px 0}
+  .hero{min-height:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#9cc0e8,#86b2e1)}
+  .hero>picture{order:2}
+  .hero>picture img{position:static;aspect-ratio:900/945;height:auto}
+  nav{padding:18px 20px;gap:16px}
+  nav .logo{font-size:19px}
+  nav a:not(.logo){font-size:14px}
+  nav a.cache{display:none}
+  .hero-txt{padding:18px 20px 30px}
+  h1{font-size:clamp(50px,15vw,74px)}
+  .hero-txt p{margin:18px 0 24px;font-size:17px}
+  .jouer{width:100%;justify-content:center}
+  .hero .badge{display:none}
+  .pano{min-height:540px}
+  .pano img{object-position:62% 0%}
+  .fin .jouer{width:auto}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.jouer{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="ciel">
+  <div class="hero">
+    <nav aria-label="Principale">
+      <a class="logo" href="./">KETJE <b>RIDER</b></a>
+      <a href="#quartiers">Explorer</a>
+      <a href="https://github.com/oldl/ketje-rider">Code source</a>
+    </nav>
+    <div class="hero-txt">
+      <h1><span>Bruxelles</span><span>à ta façon.</span></h1>
+      <p>Les 19 communes à parcourir en voiture ou en hélico. Joue dans ton navigateur.</p>
+      <a class="jouer" href="https://oldl.github.io/ketje-rider/">Jouer maintenant <span aria-hidden="true">↗</span></a>
+    </div>
+    <picture>
+      <source media="(max-width:700px)" srcset="img/hero-mobile.jpg" width="900" height="945">
+      <img src="img/hero.jpg" width="1536" height="1024" alt="Au ras des pavés, une petite voiture rouge phares allumés devant l'arcade du Cinquantenaire dorée par le soleil, un hélicoptère bleu dans le ciel." fetchpriority="high">
+    </picture>
+    <span class="badge">Gratuit · Sans installation</span>
+  </div>
+</header>
+
+<main>
+  <section id="vues">
+    <div class="wrap vues">
+      <div class="duo">
+        <img class="grand" src="img/rue.jpg" width="1280" height="853" loading="lazy" alt="Derrière la voiture rouge, une rue pavée avec rails de tram, bordée de maisons mitoyennes en brique, une flèche gothique au bout.">
+        <div class="petit"><img src="img/canal-ciel.jpg" width="640" height="640" loading="lazy" alt="L'hélicoptère bleu survole le canal, ses péniches, son pont métallique et les entrepôts en brique."><span class="etiq b">En hélico</span></div>
+        <span class="etiq a">En voiture</span>
+      </div>
+      <div class="txt">
+        <h2><span class="nw">Au ras des pavés.</span> <em><span class="nw">Au-dessus</span> des toits.</em></h2>
+        <p>Passe sous l’arcade du Cinquantenaire, longe le canal ou prends l’hélico pour faire le tour de l’Atomium.</p>
+        <ul class="touches">
+          <li><kbd>H</kbd>voiture ⇄ hélico</li>
+          <li><kbd>C</kbd>changer de caméra</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="galerie" id="quartiers">
+    <div class="wrap">
+      <h2>Bruxelles, quartier par quartier</h2>
+      <ul class="rangee">
+        <li><figure>
+          <img src="img/marolles.jpg" width="500" height="250" loading="lazy" alt="Une rue pavée étroite des Marolles, terrasses et vélos, avec le dôme du Palais de Justice au bout.">
+          <figcaption><b>Les Marolles</b><small>Rue étroite, dôme au bout</small></figcaption>
+        </figure></li>
+        <li><figure>
+          <img src="img/canal.jpg" width="500" height="250" loading="lazy" alt="Le canal au ras de l'eau, péniches et pont métallique, entre deux rangées d'entrepôts en brique.">
+          <figcaption><b>Le canal</b><small>Au ras de l’eau</small></figcaption>
+        </figure></li>
+        <li><figure>
+          <img src="img/cinquantenaire.jpg" width="500" height="250" loading="lazy" alt="Perspective symétrique sur l'arcade du Cinquantenaire depuis le parc.">
+          <figcaption><b>Le Cinquantenaire</b><small>L’arcade dans l’axe</small></figcaption>
+        </figure></li>
+        <li><figure>
+          <img src="img/atomium.jpg" width="500" height="250" loading="lazy" alt="L'Atomium et ses sphères d'acier vus du ciel, avec l'hélicoptère bleu qui tourne autour.">
+          <figcaption><b>L’Atomium</b><small>Neuf boules, vues d’en haut</small></figcaption>
+        </figure></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="fin">
+    <div class="pano">
+      <img src="img/heure-bleue.jpg" width="1536" height="864" loading="lazy" alt="Panorama de Bruxelles à l'heure bleue : l'Hôtel de Ville, la cathédrale, l'Atomium au loin et le Palais de Justice, fenêtres allumées.">
+      <div>
+        <h2>On se fait un tour&nbsp;?</h2>
+        <a class="jouer" href="https://oldl.github.io/ketje-rider/">Jouer maintenant <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Open source · Licence MIT</span>
+  <a href="https://github.com/oldl/ketje-rider">GitHub</a>
+  <span class="data">Illustrations d’ambiance. Données © contributeurs OpenStreetMap, Overture Maps, Région de Bruxelles-Capitale, urban.brussels.</span>
+</footer>
+
+</body>
+</html>
