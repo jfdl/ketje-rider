@@ -2,19 +2,30 @@
   "nom": "Nuit",
   "auteur": "Ketje Rider",
   "description": "Exemple de skin : Bruxelles de nuit. Ne change que des couleurs, tout le reste vient du skin Classique.",
-  "ciel": "#1a2742",
+  "ciel": "#0a1226",
   "brouillard": [
     120,
     900
   ],
   "sol": "#3a3a42",
   "lumiere": {
-    "ciel": "#8fa3d6",
-    "sol": "#3a3a48",
-    "intensite": 1.6,
-    "soleil": "#c8d4ff",
-    "soleilIntensite": 1.3,
-    "exposition": 1.3
+    "horizon": "#26365a",
+    "ciel": "#7f93c8",
+    "sol": "#2a2a36",
+    "intensite": 0.45,
+    "environnement": 0.4,
+    "soleil": "#b9c9ff",
+    "soleilIntensite": 0.7,
+    "soleilHauteur": 32,
+    "soleilAzimut": 140,
+    "haloSoleil": 0.5,
+    "fenetresAllumees": 0.45,
+    "fenetresCouleur": "#ffc46b",
+    "fenetresIntensite": 1.1,
+    "phares": 400,
+    "halo": 0.35,
+    "haloSeuil": 0.9,
+    "exposition": 1.25
   },
   "routes": {
     "trottoir": "#6a6a76",
@@ -43,8 +54,8 @@
     "mur": "#ffffff",
     "socle": "#55586a",
     "cadre": "#4a4d5c",
-    "vitre": "#ffcf66",
-    "reflet": "#fff0c0"
+    "vitre": "#1d2532",
+    "reflet": "#2a3446"
   },
   "nature": {
     "pelouse": "#2f4a2a",
@@ -71,7 +82,7 @@
   },
   "facades": {
     "teinte": "#7d849c",
-    "vitre": "#ffcf66",
-    "reflet": "#fff0c0"
+    "vitre": "#1d2532",
+    "reflet": "#2a3446"
   }
 }

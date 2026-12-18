@@ -1,0 +1,155 @@
+{
+  "nom": "Voxel",
+  "auteur": "Ketje Rider",
+  "description": "Bruxelles en petits blocs à l'heure dorée : briques et pavés en gros pixels, soleil rasant, corniches, balcons et lampadaires autour du joueur, reflets dans le canal.",
+  "ciel": "#3f7fd0",
+  "brouillard": [
+    260,
+    1300
+  ],
+  "sol": "#d8cfbb",
+  "lumiere": {
+    "horizon": "#ecd3ae",
+    "ciel": "#9fb9de",
+    "sol": "#7a5a40",
+    "intensite": 0.5,
+    "environnement": 0.42,
+    "soleil": "#ffbf78",
+    "soleilIntensite": 4.2,
+    "soleilHauteur": 21,
+    "soleilAzimut": 238,
+    "haloSoleil": 1.2,
+    "ombrePied": 2.5,
+    "ombrePiedForce": 0.5,
+    "halo": 0.22,
+    "haloSeuil": 0.92,
+    "exposition": 1.05
+  },
+  "routes": {
+    "trottoir": "#d9d1c4",
+    "pieton": "#e6dccb",
+    "chaussee": "#f0e8dc",
+    "marquage": "#efe9dc"
+  },
+  "batiments": {
+    "murs": [
+      "#b4583a",
+      "#9e4a32",
+      "#c46a45",
+      "#8a4330",
+      "#d9c7a3",
+      "#e8dcc4",
+      "#a9553c",
+      "#c98b62",
+      "#7e3f2e",
+      "#e1d3b8"
+    ],
+    "toits": [
+      "#4a4c53",
+      "#3f434a",
+      "#5a524c"
+    ],
+    "toitsTuiles": "#9a4f38"
+  },
+  "facades": {
+    "styles": {
+      "neoclassique": [
+        "#efe6d4",
+        "#e3d4b8",
+        "#d9cdb8"
+      ],
+      "eclectique": [
+        "#a24b33",
+        "#8a4433",
+        "#b8603d",
+        "#e1d0b0"
+      ],
+      "artnouveau": [
+        "#e6d6b8",
+        "#d4a878",
+        "#b76a45"
+      ],
+      "artdeco": [
+        "#e2d6bc",
+        "#c9b896",
+        "#a65e3c"
+      ],
+      "moderniste": [
+        "#ece8de",
+        "#d6d2c8",
+        "#c9aa76"
+      ],
+      "beauxarts": [
+        "#ebe1cb",
+        "#dfd2b8"
+      ],
+      "neoflamand": [
+        "#963f2b",
+        "#a84d33",
+        "#82382a"
+      ],
+      "beton": [
+        "#aaa69c",
+        "#bdb5a6"
+      ],
+      "pittoresque": [
+        "#efe6d2",
+        "#e5dac4"
+      ]
+    }
+  },
+  "nature": {
+    "pelouse": "#79a352",
+    "foret": "#4a7436",
+    "eau": "#24506e",
+    "feuillage": {
+      "teinte": [
+        0.22,
+        0.07
+      ],
+      "saturation": [
+        0.45,
+        0.15
+      ],
+      "luminosite": [
+        0.17,
+        0.09
+      ]
+    }
+  },
+  "voxel": {
+    "actif": true,
+    "pixels": 48,
+    "rayon": 170,
+    "refaireApres": 45,
+    "balcons": 0.35,
+    "asphalte": "#5c5c60",
+    "paves": [
+      "#8d8478",
+      "#7d766c",
+      "#9a9183",
+      "#6f685f",
+      "#857a6c"
+    ],
+    "joint": "#4e4842",
+    "quai": "#c9c2b4",
+    "pierre": "#ebe2cf",
+    "fer": "#20272a",
+    "lampadaire": {
+      "mat": "#1f2a26",
+      "lumiere": "#ffc66b",
+      "intensite": 1.6
+    },
+    "lampadaireEcart": 26,
+    "reflets": 0.75,
+    "refletsResolution": 0.5,
+    "vagues": 0.004,
+    "passantsEcart": 38,
+    "bateaux": [
+      "#1d2b3a",
+      "#3a2420",
+      "#20302a",
+      "#2b2b30"
+    ]
+  }
+}
