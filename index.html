@@ -57,12 +57,14 @@ canvas#gl{display:block;width:100%;height:100%}
 #sug:empty{display:none}
 #hbtn{position:fixed;right:16px;top:248px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
 body.flying #hbtn{background:var(--accent);color:#fff}
-#help .fly{display:none}body.flying #help .fly{display:inline}
-#tv{right:16px;bottom:112px!important}body:not(.flying) #tv{display:none!important}
-@media(max-width:600px){#hbtn{top:184px}}
+#pbtn{position:fixed;right:16px;top:290px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
+body.poney #pbtn{background:var(--accent);color:#fff}
+#help .fly,#help .pon{display:none}body.flying #help .fly,body.poney #help .pon{display:inline}
+#tv{right:16px;bottom:112px!important}body:not(.flying):not(.poney) #tv{display:none!important}
+@media(max-width:600px){#hbtn{top:184px}#pbtn{top:224px}}
 #rbtn,#gbtn{position:fixed;right:16px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rbtn{top:290px}#gbtn{top:332px}#rbtn.on,#gbtn.on{background:var(--ink);color:#fff}
-.panel{position:fixed;right:16px;top:374px;width:min(310px,calc(100vw - 32px));max-height:calc(100vh - 400px);overflow:auto;background:#fff;border-radius:10px;box-shadow:0 4px 20px #0004;padding:12px;display:none;z-index:6;font-size:14px}
+#rbtn{top:332px}#gbtn{top:374px}#rbtn.on,#gbtn.on{background:var(--ink);color:#fff}
+.panel{position:fixed;right:16px;top:416px;width:min(310px,calc(100vw - 32px));max-height:calc(100vh - 442px);overflow:auto;background:#fff;border-radius:10px;box-shadow:0 4px 20px #0004;padding:12px;display:none;z-index:6;font-size:14px}
 .panel.on{display:block}
 .panel h3{margin:0 0 8px;font-size:16px}
 #garage .liv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -92,7 +94,7 @@ body.flying #hbtn{background:var(--accent);color:#fff}
 #radio .tl{margin:10px 0 0;padding-left:22px;font-size:13px}#radio .tl li{padding:3px 0;cursor:pointer;opacity:.85}#radio .tl li:hover{opacity:1}#radio .tl li.sel{color:#7dff8a;opacity:1;font-weight:700}
 #radio .add{display:block;margin-top:10px;text-align:center;background:#30343c;border-radius:6px;padding:8px;cursor:pointer;font-weight:600}
 #radio .add[hidden]{display:none}
-@media(max-width:600px){#rbtn{top:226px}#gbtn{top:268px}.panel{top:310px;max-height:calc(100vh - 430px)}}
+@media(max-width:600px){#rbtn{top:266px}#gbtn{top:308px}.panel{top:350px;max-height:calc(100vh - 470px)}}
 body.touch .panel{max-height:calc(100vh - 480px)}
 #credit{position:fixed;right:16px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000a}#credit a{color:#fff}#credit select{font:inherit;font-size:11px;border:0;border-radius:4px;padding:1px 4px}
 .tc{position:fixed;bottom:24px;display:none;gap:12px}
@@ -102,13 +104,13 @@ body.touch .panel{max-height:calc(100vh - 480px)}
 body.touch .tc{display:flex}body.touch #help{display:none}body.touch #hud{bottom:116px}
 @media(max-width:900px){#help{display:none}#find{left:16px;transform:none;width:calc(100vw - 172px)}}
 @media(max-width:600px){#mini{width:120px;height:120px}#speed{font-size:34px}}
-body.photo #help,body.photo #hud,body.photo #find,body.photo #mini,body.photo #hbtn,body.photo #credit,body.photo .tc{display:none!important}
+body.photo #help,body.photo #hud,body.photo #find,body.photo #mini,body.photo #hbtn,body.photo #pbtn,body.photo #credit,body.photo .tc{display:none!important}
 </style>
 </head>
 <body>
 <div id="load"><div><h1>Ketje <span>Rider</span></h1><p id="lt">Chargement de la ville…</p><div id="bar"><i></i></div></div></div>
 <canvas id="gl"></canvas>
-<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>R</b> départ · <b>G</b> garage · <b>N</b> radio · <b>M</b> morceau suivant · <b>K</b> bruitages<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span></div>
+<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>P</b> poney · <b>R</b> départ · <b>G</b> garage · <b>N</b> radio · <b>M</b> morceau suivant · <b>K</b> bruitages<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span><span class="pon"><br>À dos de poney : <b>↑</b> galoper · <b>Espace</b> battre des ailes · <b>Maj</b> ou <b>X</b> descendre</span></div>
 <div id="hud"><div id="score">0 <small>pts</small></div><div id="speed">0 <small>km/h</small></div><div id="street">…<small>Bruxelles</small></div></div>
 <form id="find" autocomplete="off"><input id="q" type="search" placeholder="Adresse ou monument… ex. Atomium, Rue Royale 12" aria-label="Adresse"><div id="sug"></div></form>
 <canvas id="mini" width="360" height="360"></canvas>
@@ -121,6 +123,7 @@ body.photo #help,body.photo #hud,body.photo #find,body.photo #mini,body.photo #h
 <div class="tc" id="tr"><button data-k="down">▼</button><button data-k="up">▲</button></div>
 <div class="tc" id="tv"><button data-k="sink">⇩</button><button data-k="rise">⇧</button></div>
 <button id="hbtn" type="button">🚁 Hélicoptère</button>
+<button id="pbtn" type="button">🐴 Poney</button>
 <button id="rbtn" type="button">📻 Radio</button>
 <button id="gbtn" type="button">🎨 Garage</button>
 <div id="radio" class="panel" aria-label="Autoradio"></div>

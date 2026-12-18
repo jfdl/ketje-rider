@@ -104,6 +104,25 @@
     "derive": "#f3f3f3"
   },
 
+  "poney": {
+    "nom": "Pralinette",
+    "robe": "#f7a9cf",
+    "criniere": "#6a35a8",
+    "criniereClair": "#8c54c9",
+    "oreilles": "#f08cb8",
+    "sabots": "#d77fae",
+    "ailes": "#fbd3e6",
+    "yeux": "#2a8fc4",
+    "marque": "#e2a34a",
+    "marqueTrait": "#9a5a1c",
+    "etincelle": "#9b5fd6",
+    "vitesseGalop": 13,
+    "vitesseVol": 17,
+    "montee": 6,
+    "plane": 1.6,
+    "plafond": 45
+  },
+
   "interface": {
     "accent": "#e2231a",
     "encre": "#14181f",
