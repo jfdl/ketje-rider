@@ -201,6 +201,12 @@
     "dejaVenu": "Déjà passé ici, fieu : une réparation par fritkot !"
   },
 
+  "chantiers": {
+    "cone": "#ff6a13", "barriere": "#d4161c", "panneau": "#d4161c", "feu": "#ffae00", "minicarte": "#ff6a13",
+    "titre": "Les frites refroidissent",
+    "demo": "Chantier de démonstration"
+  },
+
   "felicitations": {
     "paliers": [
       { "points": 10,   "phrase": "Allez, une fois ! Premier trou, c'est le début d'une carrière, hein !" },
