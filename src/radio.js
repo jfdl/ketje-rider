@@ -142,7 +142,7 @@ export class Radio{
     const C=this.ctx, S=this.song; if(!S)return;
     const sp=60/S.bpm/4;
     if(this.nextT<C.currentTime-0.25){const miss=Math.ceil((C.currentTime-this.nextT)/sp);this.step+=miss;this.nextT+=miss*sp} // onglet ralenti : on saute les pas en retard plutôt que de les jouer tous d'un coup
-    while(this.nextT<C.currentTime+0.3){
+    while(this.nextT<C.currentTime+1.0){
       const bar=Math.floor(this.step/16);
       if(bar>=S.bars){this.next();return}                       // fin du morceau : le suivant de la playlist
       const s16=this.step%16, t=this.nextT+(s16%2?S.swing*sp*2:0);
