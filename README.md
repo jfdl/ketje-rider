@@ -26,8 +26,11 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 | G | garage : livrée, motif, néons, aileron, sono |
 | N | allumer la radio / station suivante |
 | M | morceau suivant |
+| K | couper / remettre les bruitages (klaxons, accidents, voix off) |
 
 Le **garage** (🎨) change la peinture de la voiture (bleu à éclair jaune, rose bonbon, flammes, Diables rouges…), ajoute des néons sous la caisse, un aileron et une sono dans le coffre ouvert qui bat au rythme des basses. L'**autoradio** (📻) a quatre stations de morceaux originaux générés en direct par le navigateur (Fritkot FM, Radio Manneken, Techno Tour & Taxis, Chicon Chill), des radios belges en direct (Studio Brussel, MNM, StuBru UNTZ, Radio 1) et « Ma playlist » pour écouter tes propres fichiers audio (ils restent sur ton appareil).
+
+Des voitures circulent dans les rues : mets-toi en travers pour les bloquer (elles klaxonnent), mais ne les percute pas trop vite… *Ja ma Nee tich!*
 
 ## Chantiers réels
 

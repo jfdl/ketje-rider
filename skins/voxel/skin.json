@@ -283,6 +283,24 @@
     "titre": "📞 Cabine téléphonique, place Poelaert — Claudy Focan appelle sa maman",
     "repliques": ["« Où tu sors ou j'te sors, mais va falloir prendre une décision ! »", "« Maman, Claudy à l'appareil. Dis, je viens de me faire carjacker ! »", "« Je dis : je viens de me faire carjacker !!! On a volé l'auto… »", "« Non, je n'ai rien su faire ! J'ai tâché de courir derrière, qu'est-ce que tu veux faire… »", "« Je suis écœuré ! »", "« Mais non, tes lunettes… Qu'est-ce que tu veux, m'man ? Mais non, dans la boîte à gants. La boîte à gants, elle est restée dans la voiture, hein… »", "« Quelle violence. »"]
   },
+  "circulation": {
+    "actif": true,
+    "nombre": 40,
+    "couleurs": ["#f2f2ee", "#1b1e24", "#9aa1a8", "#2f5ea8", "#c9c3b5", "#7a1f24", "#3d6b45", "#e3b23c", "#5c6670", "#f07c28"],
+    "vitesseAccident": 18,
+    "accident": "Accident",
+    "voix": {
+      "texte": "Ja ma Nee tich!",
+      "dire": "Ja ma nee, tich!",
+      "langue": "nl-BE",
+      "debit": 1,
+      "hauteur": 0.9,
+      "audio": null
+    },
+    "klaxons": ["Tuut tuuut !", "Allez, avance, eh fieu !", "Bouge ta caisse, kieken !", "Ça va, oui ?!", "Godverdomme, la route est à tout le monde !"],
+    "bloquees": ["{n} voiture bloquée par toi", "{n} voitures bloquées par toi"]
+  },
+
   "bestioles": {
     "fricadelle": {
       "nombre": 10,
