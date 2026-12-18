@@ -9,22 +9,30 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 ![En voiture dans les rues de Bruxelles](docs/apercu.png)
 
+![Pralinette, le poney ailé, au-dessus des toits](docs/poney-vol.png)
+
 ## Commandes
 
 | Touche | Action |
 |---|---|
 | ↑ ↓ ← → ou Z Q S D (W A S D) | conduire |
-| Espace | frein (en hélico : monter) |
-| Maj ou X | descendre (hélico) |
+| Espace | frein (en hélico : monter ; à dos de poney : battre des ailes) |
+| Maj ou X | descendre (hélico, poney) |
 | H | voiture ⇄ hélicoptère |
+| P | voiture ⇄ poney ailé |
 | C | changer de caméra |
 | R | retour au départ |
-| M | mission « Les frites refroidissent » |
+| L | mission « Les frites refroidissent » |
+| G | garage : livrée, motif, néons, aileron, sono |
+| N | allumer la radio / station suivante |
+| M | morceau suivant |
+
+Le **garage** (🎨) change la peinture de la voiture (bleu à éclair jaune, rose bonbon, flammes, Diables rouges…), ajoute des néons sous la caisse, un aileron et une sono dans le coffre ouvert qui bat au rythme des basses. L'**autoradio** (📻) a quatre stations de morceaux originaux générés en direct par le navigateur (Fritkot FM, Radio Manneken, Techno Tour & Taxis, Chicon Chill), des radios belges en direct (Studio Brussel, MNM, StuBru UNTZ, Radio 1) et « Ma playlist » pour écouter tes propres fichiers audio (ils restent sur ton appareil).
 
 ## Chantiers réels
 
 Les chantiers en cours viennent de Bruxelles Mobilité (« Chantiers et incidents », CC0). Une rue fermée dans les deux sens
-est barrée pour de vrai dans le jeu : il faut faire le détour. La mission **« Les frites refroidissent »** (touche M) demande de
+est barrée pour de vrai dans le jeu : il faut faire le détour. La mission **« Les frites refroidissent »** (touche L) demande de
 livrer un cornet de l'autre côté d'une fermeture avant la fin du chrono. Source, champs et mise à jour : [DONNEES-CHANTIERS.md](DONNEES-CHANTIERS.md).
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
@@ -78,6 +86,9 @@ three.js (0.170) est chargé depuis jsDelivr via l'import map de `index.html`.
 | `index.html` | page, interface (HUD, recherche, mini-carte), styles |
 | `src/main.js` | moteur : chargement des tuiles, routes, bâtiments, physique voiture/hélico, caméra, recherche d'adresse |
 | `src/chantiers.js` | chantiers réels (cônes, barrières, panneaux, collisions) et mission « Les frites refroidissent » |
+| `src/poney.js` | Pralinette, le poney ailé : modèle, galop, petit vol |
+| `src/tuning.js` | garage : livrées, motifs dessinés, jantes, aileron, néons, sono ; panneaux garage et autoradio |
+| `src/radio.js` | autoradio : synthé Web Audio qui génère les morceaux, radios en direct, playlist de fichiers perso |
 | `skins/` | habillage (voir [SKINS.md](SKINS.md)) |
 | `decouvrir/` | page de présentation du jeu (statique, sans dépendance) : https://oldl.github.io/ketje-rider/decouvrir/ |
 | `data/world.json` | toutes les rues, limites de la région et des communes, liste des tuiles |

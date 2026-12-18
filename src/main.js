@@ -2,6 +2,9 @@
 // Les couleurs, textures et modèles des monuments viennent du dossier skins/ : voir SKINS.md.
 import * as THREE from 'three';
 import {initChantiers} from './chantiers.js';
+import {creePoney,stepPoney,animePoney} from './poney.js';
+import {Radio} from './radio.js';
+import {setupGarage} from './tuning.js';
 {
 const $=s=>document.querySelector(s);
 const bar=$('#bar i'), lt=$('#lt'), busy=$('#busy');
@@ -450,6 +453,7 @@ const car=new THREE.Group(); scene.add(car);
   const glass=new THREE.MeshStandardMaterial({color:K.voiture.vitres,roughness:.1,metalness:.6});
   const light=new THREE.MeshBasicMaterial({color:K.voiture.phares}), rear=new THREE.MeshBasicMaterial({color:K.voiture.feuxArriere});
   const box=(w,h,l,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);b.position.set(x,y,z);b.castShadow=true;car.add(b);return b};
+  car.userData.paint=paint;
   box(1.78,0.62,4.1,paint,0,0.62,0);
   box(1.56,0.55,2.0,glass,0,1.2,-0.25);
   box(1.6,0.08,1.9,paint,0,1.5,-0.25);
@@ -464,12 +468,13 @@ const car=new THREE.Group(); scene.add(car);
 const MAINS=new Set(['primary','secondary','tertiary'].map(c=>R.classes.indexOf(c)));
 const carS={x:0,z:0,y:0,h:0,v:0,steer:0}; let st=carS;
 const heS={x:0,z:0,y:0,h:0,v:0,vx:0,vz:0,vy:0,rot:0,heli:true};
+const poS={x:0,z:0,y:0,h:0,v:0,vy:0,poney:true}; let poEtat={air:false,turn:0,lift:0};
 function placeOnRoad(x,z,filter,faceX,faceZ){
   let best=null; for(let rc=1;!best&&rc<40;rc*=2)best=nearestRoad(x,z,filter,rc);
   if(!best)return;
   const [,rx,rz,dx,dz]=best.d; let h=Math.atan2(dx,dz);
   if(faceX!==undefined&&Math.sin(h)*(faceZ-rz)-Math.cos(h)*(faceX-rx)<0)h+=Math.PI;
-  Object.assign(carS,{x:rx,z:rz,h,v:0,steer:0}); camInit=false; if(st===heS){st=carS;heli.visible=false;document.body.classList.remove('flying');$('#hbtn').textContent='🚁 Hélicoptère'}
+  Object.assign(carS,{x:rx,z:rz,h,v:0,steer:0}); camInit=false; if(st!==carS){st=carS;majMode()}
 }
 // départ : ?pos=x,z (mètres depuis la Grand-Place, x vers l'est, z vers le sud), et en option ,x2,z2 = point vers lequel regarder
 // mode photo : ?photo=x,y,z,cx,cy,cz fixe la caméra en (x,y,z) et la tourne vers (cx,cy,cz) (pour comparer des rendus)
@@ -482,9 +487,10 @@ const spawn=()=>POS.length>=2?placeOnRoad(POS[0],POS[1],r=>r.c!==PED,POS[2],POS[
 const keys={};
 const map={ArrowUp:'up',KeyW:'up',KeyZ:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',KeyQ:'left',ArrowRight:'right',KeyD:'right',Space:'brake'};
 let camMode=0, camInit=false;
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=map[e.code];if(k){keys[k]=1;e.preventDefault()} if(e.code==='KeyC')camMode=(camMode+1)%3; if(e.code==='KeyH'){toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère'} if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX'){keys.sink=1;e.preventDefault()} if(e.code==='KeyR'){spawn();pin.visible=false}});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=map[e.code];if(k){keys[k]=1;e.preventDefault()} if(e.code==='KeyC')camMode=(camMode+1)%3; if(e.code==='KeyH')toggleHeli(); if(e.code==='KeyP')togglePoney(); if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX'){keys.sink=1;e.preventDefault()} if(e.code==='KeyR'){spawn();pin.visible=false}});
 addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=0; if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX')keys.sink=0});
-$('#hbtn').addEventListener('click',()=>{toggleHeli();$('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère';$('#hbtn').blur()});
+$('#hbtn').addEventListener('click',()=>{toggleHeli();$('#hbtn').blur()});
+$('#pbtn').addEventListener('click',()=>{togglePoney();$('#pbtn').blur()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 document.querySelectorAll('.tc button').forEach(b=>{const k=b.dataset.k;
@@ -553,13 +559,30 @@ const heli=new THREE.Group(); heli.visible=false; scene.add(heli);
   for(const a of [0,Math.PI/2]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.04,1.5,0.14),dark);b.rotation.x=a;tail.add(b)}
   heli.userData={rotor,tail};
 }
-function toggleHeli(toCar){
+// Changer de monture : voiture, hélicoptère ou poney. Rappeler le mode en cours ramène à la voiture,
+// garée où on l'a laissée (ou déplacée sur la route la plus proche si on s'en est éloigné).
+function changeMode(vers){
   if(st===heS&&casseHeli&&casseHeli.chute)return; // pas d'échappatoire pendant la chute
-  if(st===carS&&!toCar){Object.assign(heS,{x:carS.x+Math.cos(carS.h)*4,z:carS.z-Math.sin(carS.h)*4,y:0,h:carS.h,vx:0,vz:0,vy:0,v:0});st=heS;heli.visible=true;}
-  else if(st===heS){const hx=heS.x,hz=heS.z;st=carS;heli.visible=false;
-    if(Math.hypot(carS.x-hx,carS.z-hz)>15)placeOnRoad(hx,hz,r=>r.c!==PED);}
-  camInit=false; document.body.classList.toggle('flying',st===heS);
+  const de=st; if(vers===de)vers=carS; if(vers===de)return;
+  if(vers===carS){st=carS; if(Math.hypot(carS.x-de.x,carS.z-de.z)>15)placeOnRoad(de.x,de.z,r=>r.c!==PED);}
+  else{ // la nouvelle monture apparaît à côté de la voiture, ou là où on est
+    const x=de===carS?carS.x+Math.cos(carS.h)*4:de.x, z=de===carS?carS.z-Math.sin(carS.h)*4:de.z;
+    Object.assign(vers,{x,z,y:de===carS?0:de.y,h:de.h,v:0,vy:0}); if(vers===heS)Object.assign(heS,{vx:0,vz:0});
+    st=vers;
+  }
+  camInit=false; majMode();
 }
+function majMode(){
+  heli.visible=st===heS; poney.visible=st===poS;
+  document.body.classList.toggle('flying',st===heS); document.body.classList.toggle('poney',st===poS);
+  $('#hbtn').textContent=st===heS?'🚗 Voiture':'🚁 Hélicoptère';
+  $('#pbtn').textContent=st===poS?'🚗 Voiture':'🐴 '+PO.nom;
+}
+const toggleHeli=toCar=>changeMode(toCar?carS:heS), togglePoney=()=>changeMode(poS);
+
+// ---------- poney ailé ----------
+const PO=K.poney, poney=creePoney(PO); poney.visible=false; scene.add(poney); $('#pbtn').textContent='🐴 '+PO.nom;
+function stepPo(dt){poEtat=stepPoney(poS,dt,keys,PO,pushOut,[bx0,bx1,bz0,bz1])}
 function stepHeli(dt){
   const s=heS, fwd=(keys.up?1:0)-(keys.down?1:0), turn=(keys.left?1:0)-(keys.right?1:0), lift=(keys.brake||keys.rise?1:0)-(keys.sink?1:0);
   s.vy+=((lift*9)-s.vy)*Math.min(1,dt*2.5);
@@ -587,7 +610,13 @@ function stepHeli(dt){
 const camPos=new THREE.Vector3(), tmp=new THREE.Vector3(), look=new THREE.Vector3();
 function updateCam(dt){
   const fx=Math.sin(st.h),fz=Math.cos(st.h), H=st===heS, y=st.y;
-  if(camMode===0&&H){
+  if(st===poS&&camMode<2){ // poney : caméra derrière, ou dans les yeux du poney
+    if(camMode===0){tmp.set(st.x-fx*7,y+3.2,st.z-fz*7);
+      if(!camInit){camPos.copy(tmp);camInit=true}
+      camPos.lerp(tmp,1-Math.exp(-dt*4)); camPos.y=Math.max(camPos.y,1.2);
+      camera.position.copy(camPos); look.set(st.x+fx*4,y+1.6,st.z+fz*4); camera.lookAt(look);
+    }else{camera.position.set(st.x+fx*1.45,y+2.15,st.z+fz*1.45); look.set(st.x+fx*12,y+1.4-(y>0.1?3:0),st.z+fz*12); camera.lookAt(look);}
+  }else if(camMode===0&&H){
     tmp.set(st.x-fx*16,y+6.5,st.z-fz*16);
     if(!camInit){camPos.copy(tmp);camInit=true}
     camPos.lerp(tmp,1-Math.exp(-dt*3)); camPos.y=Math.max(camPos.y,1.5);
@@ -840,6 +869,11 @@ function stepPhare(dt,choc){
   p.ph=Math.max(-1,Math.min(1,p.ph));
   p.piv.rotation.set(p.th,0,p.ph);
 }
+
+
+// ---------- garage (tuning) et autoradio : voir src/tuning.js et src/radio.js ----------
+const radio=new Radio();
+const garage=setupGarage({THREE,car,coffre,K,radio,$});
 
 // ---------- avions à éviter (en hélicoptère) ----------
 // En vol au-dessus des toits, des avions de ligne traversent Bruxelles, dans l'axe de Zaventem.
@@ -1105,7 +1139,7 @@ if(beFab)for(const type of ['fricadelle','chicon','moule'])for(let k=0;k<(beFab[
   const b={type,...beFab[type]()}; scene.add(b.o); bePlace(b,true); bestioles.push(b)}
 const beMsg=l=>l[Math.floor(Math.random()*l.length)];
 function stepBestioles(dt){
-  const Hy=st===heS?st.y+1.5:1, enVoiture=st===carS;
+  const Hy=st!==carS?st.y+1.5:1, enVoiture=st===carS; // poney ailé : attrape aussi en vol
   for(const b of bestioles){
     if(b.attente>0){if((b.attente-=dt)<=0)bePlace(b);continue}
     b.t+=dt; const d=Math.hypot(b.x-st.x,b.z-st.z);
@@ -1177,7 +1211,7 @@ const MZ0=1.1, MZMIN=0.3; let MZ=MZ0; // px per metre, dézoome avec la vitesse 
 function drawMini(com){
   const W=mm.width; mx.save(); mx.clearRect(0,0,W,W);
   // zoom cible : plus on va vite (ou plus on vole haut), plus on voit loin ; lissé pour éviter les à-coups
-  const want=Math.max(MZMIN,MZ0/(1+Math.abs(st.v)/20+(st===heS?Math.max(0,st.y)/120:0)));
+  const want=Math.max(MZMIN,MZ0/(1+Math.abs(st.v)/20+(st!==carS?Math.max(0,st.y)/120:0)));
   MZ+=(want-MZ)*0.08;
   mx.beginPath(); mx.arc(W/2,W/2,W/2,0,7); mx.clip();
   mx.fillStyle=K.minicarte.fond; mx.fillRect(0,0,W,W);
@@ -1230,8 +1264,9 @@ const spEl=$('#speed'), stEl=$('#street'); let lastName='', lastCom='', frame=0,
 let last=performance.now(); const perf={t:0,n:-60};
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
-  const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else step(dt/n);}
-  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); chantiers.step(dt);
+  const n=Math.ceil(dt/0.01); for(let i=0;i<n;i++){if(st===heS)stepHeli(dt/n);else if(st===poS)stepPo(dt/n);else step(dt/n);}
+  if(st===poS)animePoney(poney,poS,dt,poEtat);
+  stepNids(dt); stepCabine(dt); stepCoffre(dt,coffre.choc); stepParechoc(dt,coffre.choc); stepPhare(dt,coffre.choc); coffre.choc=false; stepAvions(dt); stepCasseHeli(dt); stepFritkots(dt); stepBestioles(dt); garage.update(dt); chantiers.step(dt);
   updateCam(dt);
   if(pin.visible){pinH+=dt;pin.position.y=24+Math.sin(pinH*3)*1.5;pin.rotation.y=pinH}
   if(DET&&frame%10===5)DET(st.x,st.z,loaded.values(),roadsNear(st.x,st.z));
@@ -1244,7 +1279,7 @@ function loop(now){
   if(frame%2===0)buildOne();
   if(frame%3===0){
     drawMini(com);
-    spEl.innerHTML=Math.round(Math.abs(st.v)*3.6)+' <small>km/h'+(st===heS?' · '+Math.round(st.y)+' m':'')+'</small>';
+    spEl.innerHTML=Math.round(Math.abs(st.v)*3.6)+' <small>km/h'+(st===heS||(st===poS&&st.y>0.5)?' · '+Math.round(st.y)+' m':'')+'</small>';
     if(frame%30===0)com=communeAt(st.x,st.z);
     const nr=nearestRoad(st.x,st.z,r=>r.n>=0);
     const name=nr&&nr.dist<18?R.names[nr.r.n]:lastName;

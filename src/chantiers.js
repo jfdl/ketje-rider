@@ -149,7 +149,7 @@ export function initChantiers(ctx){
     mis=null; cornet.visible=false; pin.visible=false; chronoEl.classList.remove('on','urgent'); mbtn.classList.remove('on'); mbtn.textContent='🍟 Livraison';
   }
   if(mbtn){mbtn.addEventListener('click',()=>{lanceMission();mbtn.blur()}); if(!data.mission&&!data.missionDemo)mbtn.style.display='none'}
-  addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.code==='KeyM')lanceMission()});
+  addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.code==='KeyL')lanceMission()});
 
   let frame=0;
   function step(dt){

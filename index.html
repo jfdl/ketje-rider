@@ -57,14 +57,51 @@ canvas#gl{display:block;width:100%;height:100%}
 #sug:empty{display:none}
 #hbtn{position:fixed;right:16px;top:248px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
 body.flying #hbtn{background:var(--accent);color:#fff}
-#help .fly{display:none}body.flying #help .fly{display:inline}
-#tv{right:16px;bottom:112px!important}body:not(.flying) #tv{display:none!important}
-#mbtn{position:fixed;right:16px;top:288px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
+#pbtn{position:fixed;right:16px;top:290px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
+body.poney #pbtn{background:var(--accent);color:#fff}
+#help .fly,#help .pon{display:none}body.flying #help .fly,body.poney #help .pon{display:inline}
+#tv{right:16px;bottom:112px!important}body:not(.flying):not(.poney) #tv{display:none!important}
+@media(max-width:600px){#hbtn{top:184px}#pbtn{top:224px}}
+#rbtn,#gbtn{position:fixed;right:16px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rbtn{top:374px}#gbtn{top:416px}#rbtn.on,#gbtn.on{background:var(--ink);color:#fff}
+.panel{position:fixed;right:16px;top:458px;width:min(310px,calc(100vw - 32px));max-height:calc(100vh - 484px);overflow:auto;background:#fff;border-radius:10px;box-shadow:0 4px 20px #0004;padding:12px;display:none;z-index:6;font-size:14px}
+.panel.on{display:block}
+.panel h3{margin:0 0 8px;font-size:16px}
+#garage .liv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#garage .liv button{border:2px solid transparent;background:#f4f1ea;border-radius:8px;padding:5px 2px;cursor:pointer;font:600 11px inherit;font-family:inherit;color:var(--ink)}
+#garage .liv button.sel{border-color:var(--accent)}
+#garage .liv i{display:grid;place-items:center;height:26px;border-radius:13px 13px 6px 6px;margin-bottom:3px;font-style:normal;font-size:16px;overflow:hidden;position:relative}
+#garage .liv s{text-decoration:none;text-shadow:0 0 2px #000}
+#garage .liv u{position:absolute;inset:0 38%;}#garage .liv u.be{inset:0 30%;background:linear-gradient(90deg,#111 33%,#fdda24 33% 66%,#ef3340 66%)}
+#garage .liv span{display:block;line-height:1.15}
+#garage details{margin:10px 0 4px}#garage summary{cursor:pointer;font-weight:700}
+#garage .perso{display:grid;gap:6px;margin-top:6px}#garage .perso label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#garage .perso input[type=color]{width:44px;height:26px;border:0;padding:0;background:none}
+#garage .opts{display:grid;gap:4px;margin-top:8px}
+#radio{background:#1b1d22;color:#eee}
+#radio .lcd{background:#0d1a10;border-radius:6px;padding:8px 10px;font-family:"Courier New",monospace;color:#7dff8a;text-shadow:0 0 6px #3dff5a88;overflow:hidden}
+#radio .l1{display:flex;justify-content:space-between;gap:8px;font-size:15px}#radio .l1 span{opacity:.8}
+#radio .l2{white-space:nowrap;font-size:13px;margin-top:2px}
+#radio .l2.defile span{display:inline-block;padding-left:100%;animation:defile 11s linear infinite}
+@keyframes defile{to{transform:translateX(-100%)}}
+#radio .ctl{display:flex;align-items:center;gap:6px;margin:10px 0}
+#radio button{border:0;border-radius:6px;background:#30343c;color:#eee;cursor:pointer;font:inherit}
+#radio .ctl button{width:40px;height:34px;font-size:16px}#radio .ctl .pp{background:var(--accent)}
+#radio .vol{flex:1;accent-color:var(--accent)}
+#radio .st{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#radio .st button{padding:6px 8px;text-align:left;font-size:13px;font-weight:600}#radio .st button small{display:block;font-weight:400;opacity:.6;font-size:11px}
+#radio .st button.sel{background:#e2231a}
+#radio .tl{margin:10px 0 0;padding-left:22px;font-size:13px}#radio .tl li{padding:3px 0;cursor:pointer;opacity:.85}#radio .tl li:hover{opacity:1}#radio .tl li.sel{color:#7dff8a;opacity:1;font-weight:700}
+#radio .add{display:block;margin-top:10px;text-align:center;background:#30343c;border-radius:6px;padding:8px;cursor:pointer;font-weight:600}
+#radio .add[hidden]{display:none}
+@media(max-width:600px){#rbtn{top:308px}#gbtn{top:350px}.panel{top:392px;max-height:calc(100vh - 512px)}}
+body.touch .panel{max-height:calc(100vh - 480px)}
+#mbtn{position:fixed;right:16px;top:332px;border:0;border-radius:6px;background:#fff;padding:8px 12px;font:600 14px inherit;font-family:inherit;box-shadow:0 2px 10px #0003;cursor:pointer;color:var(--ink)}
 #mbtn.on{background:var(--accent);color:#fff}
 #chrono{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#f2c230;color:var(--ink);padding:6px 16px;border-radius:20px;font-weight:800;font-size:18px;box-shadow:0 2px 10px #0004;display:none;z-index:6;white-space:nowrap}
 #chrono.on{display:block}#chrono.urgent{background:var(--accent);color:#fff;animation:clign .5s steps(2) infinite}
 @media(max-width:900px){#chrono{top:112px}}
-@media(max-width:600px){#hbtn{top:184px}#mbtn{top:224px}}
+@media(max-width:600px){#mbtn{top:266px}}
 #credit{position:fixed;right:16px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000a}#credit a{color:#fff}#credit select{font:inherit;font-size:11px;border:0;border-radius:4px;padding:1px 4px}
 .tc{position:fixed;bottom:24px;display:none;gap:12px}
 .tc button{width:72px;height:72px;border-radius:50%;border:0;background:#ffffffcc;font-size:28px;color:var(--ink);box-shadow:0 2px 10px #0003;touch-action:none}
@@ -73,13 +110,13 @@ body.flying #hbtn{background:var(--accent);color:#fff}
 body.touch .tc{display:flex}body.touch #help{display:none}body.touch #hud{bottom:116px}
 @media(max-width:900px){#help{display:none}#find{left:16px;transform:none;width:calc(100vw - 172px)}}
 @media(max-width:600px){#mini{width:120px;height:120px}#speed{font-size:34px}}
-body.photo #help,body.photo #hud,body.photo #find,body.photo #mini,body.photo #hbtn,body.photo #credit,body.photo .tc{display:none!important}
+body.photo #help,body.photo #hud,body.photo #find,body.photo #mini,body.photo #hbtn,body.photo #pbtn,body.photo #mbtn,body.photo #rbtn,body.photo #gbtn,body.photo .panel,body.photo #chrono,body.photo #credit,body.photo .tc{display:none!important}
 </style>
 </head>
 <body>
 <div id="load"><div><h1>Ketje <span>Rider</span></h1><p id="lt">Chargement de la ville…</p><div id="bar"><i></i></div></div></div>
 <canvas id="gl"></canvas>
-<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>R</b> départ · <b>M</b> livraison de frites<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span></div>
+<div id="help"><b>↑</b><b>↓</b><b>←</b><b>→</b> ou <b>Z</b><b>Q</b><b>S</b><b>D</b> conduire · <b>Espace</b> frein · <b>C</b> caméra · <b>H</b> hélicoptère · <b>P</b> poney · <b>R</b> départ · <b>G</b> garage · <b>N</b> radio · <b>M</b> morceau suivant · <b>L</b> livraison de frites<span class="fly"><br>En vol : <b>Espace</b> monter · <b>Maj</b> ou <b>X</b> descendre</span><span class="pon"><br>À dos de poney : <b>↑</b> galoper · <b>Espace</b> battre des ailes · <b>Maj</b> ou <b>X</b> descendre</span></div>
 <div id="hud"><div id="score">0 <small>pts</small></div><div id="speed">0 <small>km/h</small></div><div id="street">…<small>Bruxelles</small></div></div>
 <form id="find" autocomplete="off"><input id="q" type="search" placeholder="Adresse ou monument… ex. Atomium, Rue Royale 12" aria-label="Adresse"><div id="sug"></div></form>
 <canvas id="mini" width="360" height="360"></canvas>
@@ -92,9 +129,14 @@ body.photo #help,body.photo #hud,body.photo #find,body.photo #mini,body.photo #h
 <div class="tc" id="tr"><button data-k="down">▼</button><button data-k="up">▲</button></div>
 <div class="tc" id="tv"><button data-k="sink">⇩</button><button data-k="rise">⇧</button></div>
 <button id="hbtn" type="button">🚁 Hélicoptère</button>
-<button id="mbtn" type="button" title="Mission « Les frites refroidissent » (touche M)">🍟 Livraison</button>
+<button id="pbtn" type="button">🐴 Poney</button>
+<button id="mbtn" type="button" title="Mission « Les frites refroidissent » (touche L)">🍟 Livraison</button>
+<button id="rbtn" type="button">📻 Radio</button>
+<button id="gbtn" type="button">🎨 Garage</button>
+<div id="radio" class="panel" aria-label="Autoradio"></div>
+<div id="garage" class="panel" aria-label="Garage"></div>
 <div id="chrono" role="timer"></div>
-<div id="credit"><label>Skin <select id="skin" aria-label="Skin"></select></label> · <label>Image <select id="qual" aria-label="Qualité d'image"><option value="auto">auto</option><option value="haute">haute</option><option value="normale">normale</option><option value="basse">basse</option></select></label> · <a href="https://github.com/oldl/ketje-rider">Code source</a> · Données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps, adresses Région de Bruxelles-Capitale (CC-BY 4.0), styles et hauteurs des bâtiments <a href="https://gis.urban.brussels">urban.brussels</a>, chantiers Bruxelles Mobilité (CC0)</div>
+<div id="credit"><label>Skin <select id="skin" aria-label="Skin"></select></label> · <label>Image <select id="qual" aria-label="Qualité d'image"><option value="auto">auto</option><option value="haute">haute</option><option value="normale">normale</option><option value="basse">basse</option></select></label> · <a href="https://github.com/oldl/ketje-rider">Code source</a> · Données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture Maps, adresses Région de Bruxelles-Capitale (CC-BY 4.0), styles et hauteurs des bâtiments <a href="https://gis.urban.brussels">urban.brussels</a></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="src/main.js"></script>
 </body>

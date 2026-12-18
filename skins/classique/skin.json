@@ -86,11 +86,41 @@
     "feuxArriere": "#ff2a1a"
   },
 
+  "garage": {
+    "livrees": [
+      {"nom": "Bleu éclair", "carrosserie": "#1f5fe0", "motif": "eclair", "couleurMotif": "#ffd21f", "neon": "#22e4ff", "jantes": "#ffd21f"},
+      {"nom": "Rose bonbon", "carrosserie": "#ff4fa8", "motif": "bandes", "couleurMotif": "#ffffff", "neon": "#ff3cc7", "jantes": "#ffffff"},
+      {"nom": "Rose éclair", "carrosserie": "#ff5fb4", "motif": "eclair", "couleurMotif": "#ffe23a", "neon": "#b04bff", "jantes": "#e8e8ee"},
+      {"nom": "Noir flammes", "carrosserie": "#141418", "motif": "flammes", "couleurMotif": "#ff8a1a", "neon": "#ff5a1a", "jantes": "#c9ced6"},
+      {"nom": "Diables rouges", "carrosserie": "#c8102e", "motif": "tricolore", "couleurMotif": "#fdda24", "neon": "#fdda24", "jantes": "#111111"},
+      {"nom": "Vert fluo damier", "carrosserie": "#7dff2e", "motif": "damier", "couleurMotif": "#111111", "neon": "#7dff2e", "jantes": "#111111"}
+    ]
+  },
+
   "helicoptere": {
     "carrosserie": "#1d4f9a",
     "sombre": "#22262c",
     "vitres": "#9fc3e0",
     "derive": "#f3f3f3"
+  },
+
+  "poney": {
+    "nom": "Pralinette",
+    "robe": "#f7a9cf",
+    "criniere": "#6a35a8",
+    "criniereClair": "#8c54c9",
+    "oreilles": "#f08cb8",
+    "sabots": "#d77fae",
+    "ailes": "#fbd3e6",
+    "yeux": "#2a8fc4",
+    "marque": "#e2a34a",
+    "marqueTrait": "#9a5a1c",
+    "etincelle": "#9b5fd6",
+    "vitesseGalop": 13,
+    "vitesseVol": 17,
+    "montee": 6,
+    "plane": 1.6,
+    "plafond": 45
   },
 
   "interface": {
