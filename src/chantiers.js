@@ -9,7 +9,7 @@ export function initChantiers(ctx){
   const S={cone:'#ff6a13',barriere:'#d4161c',panneau:'#d4161c',feu:'#ffae00',minicarte:'#ff6a13',
     titre:'Les frites refroidissent',demo:'Chantier de démonstration',...(skin||{})};
   const vide={step(){},drawMini(){},actifs:[],mission:null};
-  if(!data||!Array.isArray(data.chantiers))return vide;
+  if(!data||!Array.isArray(data.chantiers)){const b=$('#mbtn');if(b)b.style.display='none';return vide}
 
   const now=Date.now(), quand=s=>s?Date.parse(s):NaN;
   const actif=c=>!c.demo&&!(quand(c.debut)>now)&&!(quand(c.fin)<now);

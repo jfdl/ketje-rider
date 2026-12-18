@@ -254,11 +254,17 @@ def mission(net, e, s0, s1, nom_chantier, interdit=None):
     if direct is None or not interdit & set(pd): return None
     detour, pdet = net.trajet(a, b, interdit)
     if DEBUG: print('    mission', nom_chantier, 'direct', round(direct), 'détour', detour and round(detour))
+    # le détour doit partir dans le même sens que le chemin direct : on voit la fermeture devant soi et on tourne
+    # avant, sans demi-tour dans une rue étroite
+    def sortie(p):
+        if len(p) < 2: return None
+        u0, v0 = net.edges[p[0]][:2]; return u0 if u0 in net.edges[p[1]][:2] else v0
+    if detour is not None and sortie(pd) != sortie(pdet): return None
     if detour is None or detour < direct + 100 or detour > 4 * direct or detour > 2000: return None
     x0, z0, h0 = net.point_a(*a); x1, z1, _ = net.point_a(*b)
-    # orienter la voiture vers la fermeture (vers l'arête e)
-    cx, cz, _ = net.point_a(e, (s0 + s1) / 2)
-    if math.sin(h0) * (cx - x0) + math.cos(h0) * (cz - z0) < 0: h0 += math.pi
+    # orienter la voiture dans le sens du chemin direct (vers la fermeture), le long de sa rue
+    if len(pd) > 1 and sortie(pd) == net.edges[a[0]][0]: h0 += math.pi
+    elif len(pd) == 1 and b[1] < a[1]: h0 += math.pi
     chrono = int(round((detour / 7.5 + 25) / 5) * 5)       # ~27 km/h de moyenne + marge pour chercher le chemin
     return {'chantier': nom_chantier, 'depart': [round(x0, 1), round(z0, 1), round(h0, 3)], 'arrivee': [round(x1, 1), round(z1, 1)],
             'rueDepart': net.nom(a[0]), 'rueArrivee': net.nom(b[0]), 'direct': round(direct), 'detour': round(detour), 'chrono': chrono,
@@ -284,14 +290,18 @@ def demo(net, pres=(280, 130)):
         if net.degre(u) < 3 or net.degre(v) < 3 or not net.nom(e): continue
         x, z, _ = net.point_a(e, L / 2); d = math.hypot(x - pres[0], z - pres[1])
         if d < 900: cands.append((d, e))
+    best, essais = None, 0
     for d, e in sorted(cands):
         L = net.edges[e][2]; s0, s1 = L / 2 - 10, L / 2 + 10
         pl, _ = place(net, 'demo', e, s0, s1, True, net.nom(e))
         if not pl: continue
         if d < 250 or any(max(b[3], b[4]) > net.width(e) / 2 + 5 for b in pl['barrages']): continue   # loin du départ, façades proches
         m = mission(net, e, s0, s1, 'demo', pl['coupees'])
-        if m and m['detour'] > m['direct'] + 120: return e, s0, s1, m, pl
-    return None
+        if m and m['detour'] > m['direct'] + 120:
+            if not best or abs(m['detour'] - 700) < abs(best[3]['detour'] - 700): best = (e, s0, s1, m, pl)
+            essais += 1
+            if essais >= 25: break
+    return best
 
 
 def iso(d): return d and d.astimezone(timezone.utc).isoformat(timespec='minutes').replace('+00:00', 'Z')

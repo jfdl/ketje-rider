@@ -51,6 +51,11 @@ class Reseau:
 
     def degre(self, q): return len(self.adj[q])
 
+    # ruelles et voies de service : très étroites dans le jeu (virages entre deux façades), on ne compte pas dessus
+    # pour calculer le détour d'une mission ; le joueur peut quand même les prendre
+    ETROITES = ('living_street', 'service')
+    def etroite(self, e): return self.classe(e) in self.ETROITES
+
     def width(self, e): return self.widths[self.roads[self.edges[e][3]][0]]
     def classe(self, e): return self.classes[self.roads[self.edges[e][3]][0]]
     def nom(self, e):
@@ -96,7 +101,7 @@ class Reseau:
             if d > dist.get(q, 1e18) or d > limite: continue
             if cible is not None and q in cible: break
             for e in self.adj[q]:
-                if e in interdit: continue
+                if e in interdit or self.etroite(e): continue
                 u, v, L, *_ = self.edges[e]; o = v if q == u else u
                 nd = d + L
                 if nd < dist.get(o, 1e18): dist[o] = nd; prev[o] = (q, e); heapq.heappush(h, (nd, o))

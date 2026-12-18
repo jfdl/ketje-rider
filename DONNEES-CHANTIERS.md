@@ -70,9 +70,10 @@ le script et de committer le fichier. Si le fichier manque ou si aucun chantier 
 
 Bouton « 🍟 Livraison » ou touche **M**. Le script choisit une fermeture réelle en cours (de préférence encore valable
 une semaine), place le départ ~180 m avant et l'arrivée ~180 m après, en suivant la rue. Le chemin le plus court passe
-par la fermeture ; il faut un détour plus long d'au moins 100 m et d'au plus 4 fois le trajet direct. Le chrono vaut
-le détour parcouru à ~27 km/h, plus 25 s, arrondi à 5 s.
+par la fermeture ; il faut un détour plus long d'au moins 100 m et d'au plus 4 fois le trajet direct. Le détour est
+calculé sans les ruelles ni les voies de service (trop étroites dans le jeu), mais le joueur peut les prendre. Le chrono
+vaut ce détour parcouru à ~27 km/h, plus 25 s, arrondi à 5 s.
 
 Si cette fermeture n'est plus en cours à l'heure du joueur, ou si aucune ne convient, le jeu utilise un
 **chantier de démonstration** fictif (panneau « DÉMO · FICTIF », bandeau « Chantier de démonstration »), posé sur une
-rue proche du centre et visible seulement pendant la mission.
+rue étroite proche du centre (façades proches, détour d'environ 700 m) et visible seulement pendant la mission.
