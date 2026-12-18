@@ -22,6 +22,12 @@ Rues et bâtiments réels sur base des coordonnées d'Open street map, Atomium, 
 
 La barre de recherche accepte une adresse (« Rue Royale 12 ») ou un monument. Sur mobile, des boutons tactiles apparaissent.
 
+Rendu « voxel » : `?skin=voxel` (ou le menu « Skin ») pour Bruxelles en petits blocs à l'heure dorée, avec briques, pavés, balcons, lampadaires et reflets dans le canal.
+
+![Le canal en rendu voxel](docs/voxel-canal.png)
+
+Mode photo : `?pos=x,z` place la voiture (en mètres depuis la Grand-Place, x vers l'est, z vers le sud) et `?photo=x,y,z,cx,cy,cz` fixe la caméra en (x,y,z), tournée vers (cx,cy,cz), sans l'interface.
+
 Qualité d'image : menu « Image » en bas de l'écran (`auto`, `haute`, `normale`, `basse`), ou dans l'adresse avec `?qualite=basse`. En `auto`, le jeu démarre en haute qualité sur ordinateur et baisse tout seul la résolution si l'image rame.
 
 ## Créer un skin
